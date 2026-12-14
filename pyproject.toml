@@ -1,0 +1,19 @@
+[project]
+name = "firewatch-pk"
+version = "0.1.0"
+description = "Wildfire risk for 5 km forest blocks in northern Pakistan"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B"]
