@@ -7,9 +7,13 @@ blocks into **patrol zones**, and gives a **weekly regional outlook**.
 
 It is a complete MLOps system: a data pipeline → Prefect training pipeline → FastAPI service in Docker,
 tested with pytest, Pandera and DeepChecks, and automated with GitHub Actions (CI → training → CD).
+CS351 Artificial Intelligence semester project, GIKI.
 
-> **New here or setting it up?** Read [`instructions.md`](instructions.md) (step-by-step setup and the remaining
-> manual steps). The design spec is in [`whats-next.md`](whats-next.md); the original brief is in `docs/CONTEXT.md`.
+**Live API:** https://firewatch-api-latest.onrender.com/docs (free plan: the first request after a quiet
+period can take ~50 s while it wakes up). **Image:** `ghcr.io/hasnat-nawaz/firewatch-api:latest`.
+
+> **New here, cloning or forking?** Read [`instructions.md`](instructions.md) for step-by-step setup.
+> The original brief and design decisions are in [`docs/CONTEXT.md`](docs/CONTEXT.md).
 
 ---
 
@@ -107,9 +111,11 @@ Every run is logged in [`reports/experiments.csv`](reports/experiments.csv). Lat
 - **Data quality:** 17% of raw detections removed (7% low confidence, 10% non-vegetation), 4.6k crop/plains fires
   removed by the forest filter, and the weather is coarse (25 points), so mountain blocks share valley weather.
 - **Reliability (Prefect):** file-reading steps retry 3x; any failure marks the run Failed and sends a Discord
-  alert. A model is only promoted if it passes the quality gate.
-- **Speed (CI/CD):** pip and Docker layer caches (`cache: pip`, `cache-from: type=gha`) make repeat runs faster;
-  compare the durations in the Actions tab (first run vs later runs) for the report.
+  alert (tested by hiding `weather.parquet`). A model is only promoted if it passes the quality gate. A fixed
+  seed makes retraining give the same numbers.
+- **Speed (CI/CD):** one push runs everything in about 6 minutes with no manual steps: CI 2m 45s (tests 1m 2s,
+  DeepChecks 1m 38s), Train 1m 21s, CD 2m 53s (first, uncached build 2m 5s). pip and Docker layer caches make
+  repeat runs faster. The API image is 231 MB compressed.
 
 ## 5. API
 
@@ -126,7 +132,9 @@ request is logged as JSON, with its time in the `X-Process-Time-ms` header.
 | `GET /forecast/weekly?weeks=4` | – | weekly fire count with an 80% range |
 | `GET /rules?min_lift=2` | – | association rules |
 
-The API scores the last 60 days of the data (to 2026-10-28). A live daily feed is future work (section 10).
+The API scores the last 60 days of the data (**2026-08-30 to 2026-10-28**). Leave `date` out to use the latest
+day; a date outside this window returns 404. In `/docs`, replace Swagger's example body with e.g.
+`{"n_drones": 5}`. A live daily feed is future work (section 10).
 
 ## 6. Run it
 
@@ -162,7 +170,7 @@ uvicorn api.main:app --reload
 
 ## 7. Replicate everything from the raw data
 
-You need the raw files in `data/raw/`. Where to get them is in [`instructions.md`](instructions.md#3-get-the-data-only-to-retrain).
+You need the raw files in `data/raw/`. Where to get them is in [`instructions.md`](instructions.md#3-get-the-data-only-to-rebuild-the-table-or-retrain).
 
 | Step | Command | Time |
 |---|---|---|
@@ -173,8 +181,10 @@ You need the raw files in `data/raw/`. Where to get them is in [`instructions.md
 | Weather download (only if `weather.parquet` is lost) | `python -m data_pipeline.setup_once.download_weather` | ~5 h |
 | Optional full CSV of the table (1.4 GB) | `python -m data_pipeline.flow --csv` | +25 s |
 
-Results land in `models/production/`, `reports/experiments.csv` and `reports/latest_metrics.json`. To watch runs
-in a dashboard, start `prefect server start` first and open http://127.0.0.1:4200.
+Results land in `models/production/`, `reports/experiments.csv` and `reports/latest_metrics.json`. To see runs
+in the Prefect dashboard, start a server (`docker compose up -d` or `prefect server start`), set
+`$env:PREFECT_API_URL = "http://127.0.0.1:4200/api"` in the same window, run the flow, then open
+http://127.0.0.1:4200. Put `DISCORD_WEBHOOK_URL` in `.env` (copy `.env.example`) to get the alerts.
 
 ## 8. Testing
 
@@ -206,7 +216,7 @@ The full data never goes to GitHub: CI uses the 20k-row sample and the committed
 
 **Limitations:** weather is coarse (~25–50 km); there is no terrain layer; human-caused fires can't be predicted
 from weather; clouds and smoke hide fires; VIIRS passes only about twice a day; association-rule support is
-distorted by sampling; the API serves fixed recent days, not live data.
+distorted by sampling; the API serves fixed recent days, not live data; the free Render plan sleeps when idle.
 
 **Future work:** a daily Prefect flow pulling live FIRMS (NOAA-20/21) and Open-Meteo forecast data; elevation
 and slope features; SHAP explanations; probability maps on a dashboard.
@@ -214,4 +224,4 @@ and slope features; SHAP explanations; probability maps on a dashboard.
 **Credits:** NASA FIRMS, ESA WorldCover 2021, and Open-Meteo (ERA5, CC BY 4.0).
 
 **Troubleshooting:** on Windows, a `ConnectionResetError` printed *after* "Finished in state Completed" is just
-Prefect's temporary server shutting down, and is harmless.
+Python closing its connection to the Prefect server, and is harmless.
