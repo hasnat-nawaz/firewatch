@@ -1,0 +1,10 @@
+# Only what the API container needs (no Prefect, Pandera, rasterio): keeps the image small.
+numpy==2.5.5
+pandas==3.1.2
+pyarrow==26.0.1
+scikit-learn==1.10.0
+joblib==1.6.0
+lightgbm==4.7.0
+fastapi==0.165.2
+uvicorn==0.56.0
+python-multipart==0.0.34

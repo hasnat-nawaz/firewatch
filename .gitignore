@@ -16,3 +16,15 @@ __pycache__/
 .idea/
 Thumbs.db
 .DS_Store
+
+# Model versions stay local; only models/production/ + current.json are committed
+models/versions/
+reports/deepchecks_input.parquet
+reports/*_log.txt
+reports/deepchecks/*.html
+
+reports/latest_metrics_sample.json
+
+# Project report (shared outside git)
+*.docx
+~$*.docx

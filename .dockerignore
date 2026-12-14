@@ -1,0 +1,14 @@
+# Keep the build context small: no data, no envs, no tests, no old model versions
+data/
+.venv/
+.git/
+.github/
+tests/
+reports/
+docs/
+models/versions/
+**/__pycache__/
+*.pyc
+.env
+.pytest_cache/
+.ruff_cache/

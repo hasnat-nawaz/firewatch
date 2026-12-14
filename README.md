@@ -1,132 +1,66 @@
 # FireWatch-PK
 
-Predicts which 5 km forest blocks in northern Pakistan are likely to have a wildfire **tomorrow** and in the
-**next 3 days**, and how big the fire may be. Domain: *Earth & Environmental Intelligence* (CS351 project).
+**Domain: Earth & Environmental Intelligence.** FireWatch-PK predicts which 5 km forest blocks in northern
+Pakistan (Islamabad/Margalla, Swat, Buner, Dir, Muzaffarabad …) are likely to have a **wildfire in the next
+3 days**. It also estimates **how big** the fire could be, recommends **where to send K drones**, groups those
+blocks into **patrol zones**, and gives a **weekly regional outlook**.
 
-The project has two separate stages:
+It is a complete MLOps system: a data pipeline → Prefect training pipeline → FastAPI service in Docker,
+tested with pytest, Pandera and DeepChecks, and automated with GitHub Actions (CI → training → CD).
 
-1. **Data pipeline** (`data_pipeline/`): raw downloads in, one clean training table out. **Done.**
-2. **Model pipeline** (`model_pipeline/`): reads only that table, then trains and evaluates the models. **Next.**
-
-**Spec and roadmap (what's done, what's left): [`whats-next.md`](whats-next.md).**
-
-The model stage never touches the raw data. The only thing passed between the two stages is
-`data/processed/training_table.parquet`, plus the fitted transforms in `data/processed/transforms/`.
+> **New here or setting it up?** Read [`instructions.md`](instructions.md) (step-by-step setup and the remaining
+> manual steps). The design spec is in [`whats-next.md`](whats-next.md); the original brief is in `docs/CONTEXT.md`.
 
 ---
 
-## Status
-
-| Part | State |
-|---|---|
-| Raw data (fires, weather, land cover) | on disk, in `data/raw/` |
-| Data pipeline → training table | **done and tested** (5.8 M rows) |
-| Prefect flow (retries + Discord alerts) | done, for the data pipeline |
-| CI (GitHub Actions: lint, tests, data checks) | written and passing locally; runs on GitHub after the first push |
-| Models, FastAPI, Docker, CD, DeepChecks | not started (next stage) |
-
----
-
-## Folder layout
+## 1. How it fits together
 
 ```
-firewatch/
-  data_pipeline/            STAGE 1: raw files -> training table
-    config.py               all paths, box, dates, split dates, settings (one place)
-    grid.py                 lat/lon -> 5 km block id, nearest weather point
-    fires.py                load + clean NASA FIRMS fire points
-    features.py             build the (block x day) table: features + targets + split
-    transforms.py           K-Means block types + weather PCA (fit on train years only)
-    validate.py             Pandera schemas for every table (also a CLI)
-    outputs.py              save table / sample / report / README summary
-    flow.py                 the Prefect flow that runs all of the above  <- entry point
-    setup_once/             ONE-TIME steps (skipped automatically once done)
-      unpack_firms.py       unzip the FIRMS download
-      build_cells.py        WorldCover tiles -> forest share per block (cells.parquet)
-      download_weather.py   Open-Meteo weather download (slow, already done)
-  model_pipeline/           STAGE 2 (next): models; reads only the training table
-    data.py                 load_split("train"/"val"/"test") from the table
-  common/notify.py          Discord success/failure messages (used by Prefect hooks)
-  tests/
-    unit/                   tests for cleaning, grid, features, flow wiring
-    data/                   tests on the committed sample table
-    fixtures/sample.parquet 20k-row sample of the real table, used by CI (committed)
-  .github/workflows/ci.yml  CI on every push / pull request
-  pyproject.toml            pytest + ruff settings
-  requirements*.txt         pinned packages (dev adds pytest + ruff)
-  .env.example              copy to .env for secrets (Discord webhook, FIRMS key)
-  docs/CONTEXT.md           full project brief and design decisions
-  data/                     NOT in git (see below)
-    raw/firms/              FIRMS zip + the 2 CSVs (archive + near-real-time)
-    raw/worldcover/         2 ESA WorldCover tiles (N33E069, N33E072)
-    raw/weather/            25 weather point CSVs + download log + quota ledger
-    processed/              weather.parquet, cells.parquet, fires_clean.parquet,
-                            training_table.parquet, training_table_sample.csv,
-                            pipeline_report.json, transforms/
+ raw data (NASA FIRMS fires, ESA WorldCover, Open-Meteo weather)          [local only, not in git]
+        │
+ ① DATA PIPELINE  data_pipeline/flow.py  (Prefect flow "firewatch-data-pipeline")
+        │  clean fires → forest blocks → features + targets + time split → Pandera checks
+        ▼
+ data/processed/training_table.parquet   (5.8 M rows: 1 forest block x 1 day)
+        │
+ ② TRAINING PIPELINE  model_pipeline/flow.py  (Prefect flow "firewatch-training")
+        │  classification · regression · recommendation + DBSCAN zones · time series · association rules
+        │  → quality gate → models/versions/v… → promote to models/production/ → Discord alert
+        ▼
+ models/production/   (1.8 MB, committed)  ──►  ③ API  api/main.py (FastAPI)  ──►  Docker image (GHCR)
+                                                    tested by pytest + DeepChecks in CI, deployed by CD
 ```
 
----
+The two pipelines are separate. The model stage only reads the finished table (`model_pipeline/data.py`).
 
-## How the data pipeline works (step by step)
+## 2. Folder layout
 
-Every step below runs inside the Prefect flow `firewatch-data-pipeline` (`data_pipeline/flow.py`).
-
-| # | Step | What it does | Output |
-|---|---|---|---|
-| 1 | **Unpack FIRMS** *(one-time)* | Unzips the NASA FIRMS VIIRS download. | `data/raw/firms/fire_*.csv` |
-| 2 | **Build cells** *(one-time)* | Splits the box (lon 71.8–73.8, lat 33.4–35.3) into 0.05° blocks (40 x 38 = 1,520). For each block it reads the WorldCover tiles in small strips and computes `forest_frac` (share of tree, shrub or grass pixels). A block is forest if `forest_frac > 0.5`. Each block also gets its nearest of the 25 weather points. | `cells.parquet` (1,520 blocks, **1,086 forest**) |
-| 3 | **Load weather** | Reads the weather table, already downloaded (8 daily ERA5 variables x 25 points x 5,399 days). | checked in memory |
-| 4 | **Clean fires** | Keeps points in the box, drops low confidence (`l`), keeps vegetation fires (`type 0`; the NRT file has no type, so it is set to 0), removes duplicates, converts UTC to the **Pakistan local date** (night passes at ~21:00 UTC belong to the next day), adds `cell_id`, keeps only fires inside forest blocks. Stops if fewer than 2,000 fires are left. | `fires_clean.parquet` |
-| 5 | **Build table** | Makes one row per forest block per day, with weather, weather history, fire history, neighbour fires, seasonal history, calendar, block type, PCA and the 3 targets. Uses fast numpy grids, with no loops over rows. | `training_table.parquet` |
-| 6 | **Validate** | Every table is checked with a Pandera schema: types, ranges, no duplicate rows, split dates, target logic. The run fails if a check fails. | pass / fail |
-| 7 | **Write outputs** | Saves the fitted PCA and block types, a 20k-row sample (CI fixture + CSV), `pipeline_report.json`, and refreshes the summary section of this README. | see the `processed/` list above |
-
-Fire counts after each cleaning step (from `pipeline_report.json`):
-
-| raw | in box | no low conf. | vegetation only | no duplicates | in date range | **in forest blocks** |
-|---|---|---|---|---|---|---|
-| 44,767 | 44,767 | 41,550 | 37,046 | 37,046 | 37,045 | **32,463** |
-
-The forest filter keeps 951 of the 1,261 blocks that had fires and removes about 4,600 crop and plains fires.
-
-### One-time steps (they do not run every time)
-
-| Step | When it runs | How to force it |
-|---|---|---|
-| `setup_once/unpack_firms.py` | only if `data/raw/firms/fire_*.csv` is missing | `--force-setup` |
-| `setup_once/build_cells.py` | only if `cells.parquet` is missing (it reads 300 MB of tiles, about 10 s) | `--force-setup` |
-| `setup_once/download_weather.py` | **never inside the flow.** It took ~5 hours because of Open-Meteo limits. Run it by hand only if `weather.parquet` is lost. It is resumable: finished points are kept in `data/raw/weather/points/`. | `python -m data_pipeline.setup_once.download_weather` |
-
----
-
-## The training table
-
-**One row = one forest block on one day.** File: `data/processed/training_table.parquet`. Small types
-(`float32`, `int8`, `int16`) keep it at ~165 MB on disk.
-
-| Group | Columns |
+| Path | What it is |
 |---|---|
-| IDs (not features) | `cell_id`, `date`, `split` (`train` / `val` / `test`) |
-| Block | `lat`, `lon` (block centre), `forest_frac`, `block_type` |
-| Weather today (8) | `temperature_2m_max`, `temperature_2m_min`, `relative_humidity_2m_min`, `wind_speed_10m_max`, `wind_gusts_10m_max`, `precipitation_sum`, `et0_fao_evapotranspiration`, `vapour_pressure_deficit_max` |
-| Weather history (6) | `rain_7d`, `rain_30d`, `days_since_rain` (rain > 1 mm), `tmax_7d_mean`, `rh_min_7d_mean`, `vpd_7d_mean` |
-| Fire history (5) | `fires_1d` (today), `fires_7d`, `fires_30d` (number of detections), `days_since_fire`, `frp_7d` |
-| Neighbours (1) | `nbr_fires_7d`: detections in the 8 surrounding blocks over the last 7 days |
-| Seasonal (3) | `seasonal_years_with_fire`, `seasonal_fire_days_avg`, `seasonal_years_available` |
-| Calendar (3) | `month`, `doy_sin`, `doy_cos` |
-| PCA (6) | `pca_1` … `pca_6` (from the 14 weather columns) |
-| **Targets** | `fire_tomorrow` (fire on t+1), `fire_next_3d` (fire on t+1..t+3), `frp_next_3d` (total fire power on t+1..t+3, MW) |
+| `data_pipeline/` | Stage 1: raw files → training table. `flow.py` is the entry point; `setup_once/` holds the one-time steps |
+| `model_pipeline/` | Stage 2: `classify.py`, `regress.py`, `recommend.py` (ranking + DBSCAN), `timeseries.py`, `rules.py`, `registry.py` (versioning), `flow.py` (Prefect) |
+| `api/` | FastAPI app (`main.py`), request/response schemas, model loader |
+| `ml_tests/` | DeepChecks suites (own Python 3.11 env) + script that prepares their input |
+| `tests/` | `unit/`, `data/`, `ml/`, `api/` pytest suites; `fixtures/sample.parquet` (20k real rows used by CI) |
+| `models/production/`, `models/current.json` | The live model the API serves (versions history in `models/versions/`, local only) |
+| `reports/` | `experiments.csv` (every run), `latest_metrics.json`, `deepchecks/summary.json` |
+| `common/notify.py` | Discord success/failure messages (Prefect hooks) |
+| `Dockerfile`, `Dockerfile.train`, `docker-compose.yml` | API image, pipelines image, full stack |
+| `.github/workflows/` | `ci.yml`, `train.yml`, `cd.yml` |
+| `data/` | Raw and processed data. **Never in git** (≈ 500 MB) |
 
-**Rules that keep it honest (no leakage):**
-- A feature on day *t* only uses data up to and including day *t*. Targets only use days after *t*.
-- Seasonal features look at ±10 days around *t+1* in **earlier years only**. Years without a full window
-  are "not available", not zero. In the first year these values are empty (NaN).
-- The split is by time, never random: **train** 2012–2021, **val** 2022–2023, **test** 2024 to Oct 2026.
-  The last 3 days of train and val are dropped, so no 3-day target window crosses into the next split.
-- `block_type` (K-Means) and PCA are **fit on train days only**, then applied to every row.
-- The first 29 days (no full 30-day history) and the last 3 days (no full future) are not in the table.
+## 3. The data (stage 1)
 
-### Summary of the final table
+Sources: NASA FIRMS VIIRS fires 2012-01-20 → 2026-10-31, ESA WorldCover 2021 (10 m), and Open-Meteo ERA5 daily
+weather for 25 points (CC BY 4.0). Steps: unzip FIRMS *(one-time)* → forest share per 0.05° block from
+WorldCover *(one-time)* → load weather *(downloaded once; takes ~5 h, never re-run inside the flow)* → clean fires
+(box, no low confidence, vegetation only, Pakistan local date, forest blocks only) → build the table → Pandera
+checks → save the table, a 20k-row sample, `data/processed/pipeline_report.json` (every count) and the summary below.
+
+The table has 36 features: weather today, 7/30-day weather history, fire history in the block, neighbour fires,
+same-season fire history from earlier years only, calendar, K-Means `block_type` and 6 PCA weather components.
+It has 3 targets: `fire_tomorrow`, `fire_next_3d` and `frp_next_3d`. Features only use days ≤ t, and K-Means and
+PCA are fit on train years only. The split is by time: **train** 2012–2021, **val** 2022–2023, **test** 2024–Oct 2026.
 
 <!-- TABLE_SUMMARY_START -->
 _Auto-written by the data pipeline on 2026-12-14. Full numbers: `data/processed/pipeline_report.json`._
@@ -147,18 +81,72 @@ _Auto-written by the data pipeline on 2026-12-14. Full numbers: `data/processed/
 | test | 2024-01-01 to 2026-10-28 | 1,120,752 | 4,217 (0.376%) | 11,008 (0.982%) | 3.86 |
 <!-- TABLE_SUMMARY_END -->
 
-**Block types** (K-Means on each block's monthly fire pattern in 2012–2021, plus `forest_frac`; k picked by
-silhouette score):
-0 = quiet (no fires in the train years), 1 = mostly winter with some spring (peak Feb),
-2 = spring burners (peak June, 68% in May–June), 3 and 4 = winter burners (peak Dec / Nov, about 80% in Nov–Feb).
+## 4. ML tasks and results (stage 2)
 
----
+Every run is logged in [`reports/experiments.csv`](reports/experiments.csv). Latest full numbers are in
+[`reports/latest_metrics.json`](reports/latest_metrics.json) and `models/current.json`.
 
-## How to run
+| Task | Method (baseline → improved) | Result on test (2024–2026) |
+|---|---|---|
+| **Classification** (fire in next 3 days) | recent-fire rule → logistic regression → random forest → **LightGBM** (+ isotonic calibration, F1-tuned threshold) | **PR-AUC 0.130** (fire rate 0.98%, so ~13x better than chance), ROC-AUC 0.88, F1 0.22, recall 23% at 20% precision |
+| **Regression** (fire size, hurdle model) | median → Ridge → **LightGBM** on log1p(FRP) | MAE 0.70 (log), R² 0.12 |
+| **Recommendation** (top-10 blocks per day) | random → historically fire-prone → **risk x expected FRP** | hit rate **7.9%** vs 3.8% vs 0.9%; covers 12% of fire power vs 3.4% vs 0.8% |
+| **Clustering** | K-Means block types (data stage); **DBSCAN** patrol zones (haversine, 8 km) | 4 K-Means types (silhouette 0.23) + 1 type for never-burned blocks; ~6 zones per day for 10 blocks |
+| **Dimensionality reduction** | PCA on 14 weather columns | 6 components keep 90% of variance; adding them did **not** help (val PR-AUC 0.151 vs 0.152) |
+| **Time series** (weekly fire count) | seasonal naive → **SARIMAX + yearly Fourier terms** | MASE 0.89 vs 1.31 (1 week ahead) |
+| **Association rules** | FP-Growth on yes/no conditions | top rule: *recent fire in block + low humidity + spring-burner block → fire*, lift 4.5 |
 
-All commands are for PowerShell, run from the project folder.
+**Observations**
+- **Best model:** LightGBM without the seasonal-history features (val PR-AUC 0.160). Seasonal features did not
+  add signal beyond recent fires and the block type.
+- **Accuracy is misleading:** "never fire" scores 99% accuracy, so we use PR-AUC, recall at a fixed precision,
+  F1 and Brier score.
+- **Over/under-fitting:** random forest has the biggest train–val gap (0.23 → 0.16). LightGBM's gap is smaller.
+  Logistic regression underfits (0.09 train / 0.13 val). Test < val (0.13 vs 0.16) shows some drift over time,
+  which DeepChecks also flags.
+- **Data quality:** 17% of raw detections removed (7% low confidence, 10% non-vegetation), 4.6k crop/plains fires
+  removed by the forest filter, and the weather is coarse (25 points), so mountain blocks share valley weather.
+- **Reliability (Prefect):** file-reading steps retry 3x; any failure marks the run Failed and sends a Discord
+  alert. A model is only promoted if it passes the quality gate.
+- **Speed (CI/CD):** pip and Docker layer caches (`cache: pip`, `cache-from: type=gha`) make repeat runs faster;
+  compare the durations in the Actions tab (first run vs later runs) for the report.
 
-**First time only: set up Python** (the project uses Python 3.14, the same version as CI)
+## 5. API
+
+The model is loaded once at startup, and the API never trains. Interactive docs are at **`/docs`**. Every
+request is logged as JSON, with its time in the `X-Process-Time-ms` header.
+
+| Endpoint | Input | Output |
+|---|---|---|
+| `GET /health`, `GET /model-info` | – | status, model version, metrics, features, dates |
+| `POST /predict/risk` | JSON `{cell_id}` or `{lat, lon}` (+ optional `date`), **or** `{features: {...}}` (numeric) | risk score, level, alert, expected fire size, matching rules |
+| `POST /predict/intensity` | numeric `features` | fire size if fire, expected size |
+| `POST /zones/from-csv` | **file upload**: a FIRMS CSV | cleaning counts, DBSCAN zones as GeoJSON |
+| `POST /recommend/patrol` | `n_drones`, optional `date`, `base_lat/lon`, `range_km` | ranked blocks, zones, visit order |
+| `GET /forecast/weekly?weeks=4` | – | weekly fire count with an 80% range |
+| `GET /rules?min_lift=2` | – | association rules |
+
+The API scores the last 60 days of the data (to 2026-10-28). A live daily feed is future work (section 10).
+
+## 6. Run it
+
+All commands are for PowerShell, run from the repo root. Full setup (first time, forks, secrets, deploy) is
+in [`instructions.md`](instructions.md).
+
+**Only use the API (Docker, nothing else needed)**
+```powershell
+docker run -p 8000:8000 ghcr.io/hasnat-nawaz/firewatch-api:latest
+```
+Then open http://127.0.0.1:8000/docs. To build it yourself instead: `docker build -t firewatch-api .` then `docker run -p 8000:8000 firewatch-api`.
+
+**Whole stack in containers** (API + Prefect server + Postgres; bonus)
+```powershell
+docker compose up -d --build
+```
+API at :8000, Prefect UI at :4200. Retrain inside a container: `docker compose --profile train run --rm trainer`.
+Run DeepChecks: `docker compose --profile checks run --rm deepchecks`.
+
+**Local Python (to develop or re-run the pipelines)**
 ```powershell
 python -m venv .venv
 ```
@@ -168,99 +156,62 @@ python -m venv .venv
 ```powershell
 pip install -r requirements-dev.txt
 ```
-If PowerShell blocks `Activate.ps1`, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
-
-**Optional: Discord alerts.** Copy `.env.example` to `.env` and paste your webhook into `DISCORD_WEBHOOK_URL`.
-
-**Run the data pipeline** (about 30 seconds; the one-time steps are skipped once done)
 ```powershell
-python -m data_pipeline.flow
-```
-Options: `--csv` also writes the full `training_table.csv` (big, about 1.5 GB, adds ~25 s). `--force-setup` redoes the one-time steps.
-
-**Look at the result**
-```powershell
-python -c "import pandas as pd; df = pd.read_parquet('data/processed/training_table.parquet'); print(df.shape); print(df.head()); print(df.groupby('split', observed=True)[['fire_tomorrow','fire_next_3d']].mean())"
-```
-- Open `data/processed/training_table_sample.csv` in Excel for a quick look (20k rows).
-- Read `data/processed/pipeline_report.json` for every number (counts, rates, block types, PCA).
-
-**Run the checks (the same ones CI runs)**
-```powershell
-ruff check .
-```
-```powershell
-pytest
-```
-```powershell
-python -m data_pipeline.validate tests/fixtures/sample.parquet
+uvicorn api.main:app --reload
 ```
 
-**Optional: see the runs in the Prefect dashboard**
-```powershell
-prefect server start
-```
-Then open http://127.0.0.1:4200. Without a server, each run starts a temporary one by itself (that is the
-"Starting temporary server" line in the log).
+## 7. Replicate everything from the raw data
 
----
+You need the raw files in `data/raw/`. Where to get them is in [`instructions.md`](instructions.md#3-get-the-data-only-to-retrain).
 
-## Prefect flow (orchestration)
+| Step | Command | Time |
+|---|---|---|
+| 1. Build the training table (one-time steps skipped if done) | `python -m data_pipeline.flow` | ~30 s (+10 s first time) |
+| 2. Train all models, gate, version, promote | `python -m model_pipeline.flow` | ~2.5 min |
+| 1+2 in one go | `python -m model_pipeline.flow --rebuild-data` | ~3 min |
+| Quick training check on the 20k sample (no promotion, writes `reports/latest_metrics_sample.json`) | `python -m model_pipeline.flow --sample` | ~15 s |
+| Weather download (only if `weather.parquet` is lost) | `python -m data_pipeline.setup_once.download_weather` | ~5 h |
+| Optional full CSV of the table (1.4 GB) | `python -m data_pipeline.flow --csv` | +25 s |
 
-`data_pipeline/flow.py` turns the steps into Prefect **tasks** inside one **flow**:
-- **Retries:** steps that read files retry 2–3 times with a short wait. A temporary problem, such as a locked
-  file, does not kill the run.
-- **Notifications:** `on_completion` and `on_failure` hooks send a Discord message (`common/notify.py`).
-  If no webhook is set, the message is only printed.
-- **Fail loudly:** schema checks and the "at least 2,000 forest fires" gate raise errors, so a bad run is marked
-  *Failed* and you get the failure alert.
-- **Logs:** every print goes into the Prefect log, with the fire counts after each cleaning step.
+Results land in `models/production/`, `reports/experiments.csv` and `reports/latest_metrics.json`. To watch runs
+in a dashboard, start `prefect server start` first and open http://127.0.0.1:4200.
 
-## CI/CD (GitHub Actions)
+## 8. Testing
 
-`.github/workflows/ci.yml` runs on every push and pull request (and by hand from the Actions tab):
-1. Installs the pinned packages (with a pip cache, so later runs are faster).
-2. Fails if any file over 10 MB is committed (data must stay out of git).
-3. `ruff`: code style and simple bug checks.
-4. `pytest tests/unit`: cleaning rules, grid edge cases, feature windows, no-leakage checks, an end-to-end
-   build on synthetic data, and the flow wiring.
-5. Pandera validation of `tests/fixtures/sample.parquet`, a real 20k-row sample of the table.
-6. `pytest tests/data`: sample shape and split boundaries.
+| Layer | Tool | Command |
+|---|---|---|
+| Code checks | ruff | `ruff check .` |
+| Unit tests: cleaning, grid, features, no leakage, flow wiring | pytest | `pytest tests/unit` |
+| Data validation: schema, ranges, split dates, target logic | Pandera | `python -m data_pipeline.validate tests/fixtures/sample.parquet` |
+| ML tests: shape, minimum PR-AUC, worse weather → higher risk, zones | pytest | `pytest tests/ml` |
+| API tests: every endpoint, upload, errors | pytest + TestClient | `pytest tests/api` |
+| Data integrity, drift, model performance | **DeepChecks** | `python -m ml_tests.make_input`, then `docker compose --profile checks run --rm deepchecks` |
 
-CI never sees the full data. The full table is built on your machine. Still to add with the model stage:
-`train.yml` (training on the sample), `cd.yml` (Docker build and deploy), and DeepChecks.
+DeepChecks runs in its own Python 3.11 environment, because it does not support Python 3.14 or pandas 3 yet.
+It reads a file of features, labels and model probabilities, so it never loads the models. It fails on
+critical problems (mixed types, duplicates, label drift, new categories, or PR-AUC below the minimum). Normal
+time drift (2012–21 vs 2024–26) is reported but not blocking: see `reports/deepchecks/summary.json`.
 
----
+## 9. CI/CD (GitHub Actions)
 
-## Choices made (worth knowing)
+| Workflow | When | What |
+|---|---|---|
+| `ci.yml` | every push / PR | no files > 10 MB → ruff → unit → Pandera → data → ML → API tests → **DeepChecks** job (blocks CD if it fails) |
+| `train.yml` | model code changes, every Monday, or manual | runs the Prefect training flow on the sample and uploads the model + metrics (the training trigger) |
+| `cd.yml` | after CI passes on `main` | Buildx build with layer cache → container smoke test (`/health`, `/recommend/patrol`) → push to **GHCR** → Render deploy hook (if the secret is set) |
 
-- **Parquet, not CSV, is the main table.** CSV is about 1.5 GB and slow to load. The 20k-row sample is
-  given as CSV, and `--csv` writes the full CSV when needed.
-- **1,086 forest blocks** (the brief guessed 500–900). That is because grass counts as forest, as decided.
-  So the table has 5.8 M rows instead of 3–5 M.
-- `days_since_fire`: if a block has had no fire yet, the value is **3650** (a cap, not empty).
-- `days_since_rain`: if there was no rain yet since the data starts, it counts from the start date (a lower bound).
-- `nbr_fires_7d` counts only cleaned, forest-block fires. Crop fires were already removed.
-- `fires_1d` is today's detection count.
-- Rows are kept for all days; there is no negative sampling here. Sampling negatives for training belongs to
-  the model stage. The CI sample is boosted to ~10% fire rows so model tests have signal; the real rate is ~0.3%.
-- Accuracy is useless here (always saying "no fire" is ~99.7% accurate). Use PR-AUC, recall, F1 and Brier.
+The full data never goes to GitHub: CI uses the 20k-row sample and the committed production model.
 
-## Known limitations
+## 10. Limitations and future work
 
-Weather is ~25–50 km resolution (25 points), so mountain blocks share valley weather. There is no terrain
-layer. Human-caused fires cannot be predicted from weather. Clouds and smoke hide fires. VIIRS passes only
-about twice a day. Training data is Suomi NPP; live data will come from NOAA-20/21.
+**Limitations:** weather is coarse (~25–50 km); there is no terrain layer; human-caused fires can't be predicted
+from weather; clouds and smoke hide fires; VIIRS passes only about twice a day; association-rule support is
+distorted by sampling; the API serves fixed recent days, not live data.
 
-## Data sources and credits
+**Future work:** a daily Prefect flow pulling live FIRMS (NOAA-20/21) and Open-Meteo forecast data; elevation
+and slope features; SHAP explanations; probability maps on a dashboard.
 
-- Fires: NASA FIRMS, VIIRS S-NPP 375 m (archive 2012-01-20 to 2026-08-30, NRT 2026-09-03 to 2026-10-31).
-- Land cover: ESA WorldCover 10 m 2021 v200.
-- Weather: Open-Meteo historical archive (ERA5), **CC BY 4.0**.
+**Credits:** NASA FIRMS, ESA WorldCover 2021, and Open-Meteo (ERA5, CC BY 4.0).
 
-## Change log
-
-- **2026-12-14:** Repo set up. Files moved into `data/raw` and `data/processed`. `weather.py` became
-  `data_pipeline/setup_once/download_weather.py`, with the same logic and new paths. Built `cells.parquet`
-  (WorldCover), cleaned the fires, built the training table (5,822,046 rows, 42 columns), added Pandera schemas,
-  the Prefect flow with retries and Discord hooks, 19 tests, the CI workflow and the 20k-row sample.
+**Troubleshooting:** on Windows, a `ConnectionResetError` printed *after* "Finished in state Completed" is just
+Prefect's temporary server shutting down, and is harmless.

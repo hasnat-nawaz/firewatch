@@ -1,0 +1,7 @@
+{
+  "label": "fire_next_3d",
+  "threshold": 0.129222972972973,
+  "data": "sample",
+  "min_pr_auc": 0.2,
+  "model_version": "v20261214_103438"
+}

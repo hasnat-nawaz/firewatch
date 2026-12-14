@@ -1,0 +1,277 @@
+{
+  "cutoffs": {
+    "tmax": 26.4,
+    "rh": 30.0,
+    "gust": 32.8,
+    "vpd": 1.87
+  },
+  "rules": [
+    {
+      "if": [
+        "block_type_2",
+        "fire_in_block_7d",
+        "low_humidity"
+      ],
+      "then": "FIRE",
+      "lift": 4.515,
+      "confidence": 0.903,
+      "support": 0.0202
+    },
+    {
+      "if": [
+        "fire_in_block_7d",
+        "high_vpd",
+        "low_humidity"
+      ],
+      "then": "FIRE",
+      "lift": 4.49,
+      "confidence": 0.898,
+      "support": 0.0228
+    },
+    {
+      "if": [
+        "fire_in_block_7d",
+        "fire_nearby_7d",
+        "low_humidity"
+      ],
+      "then": "FIRE",
+      "lift": 4.481,
+      "confidence": 0.896,
+      "support": 0.0252
+    },
+    {
+      "if": [
+        "block_type_2",
+        "fire_in_block_7d",
+        "season_spring"
+      ],
+      "then": "FIRE",
+      "lift": 4.464,
+      "confidence": 0.893,
+      "support": 0.0206
+    },
+    {
+      "if": [
+        "fire_in_block_7d",
+        "fire_nearby_7d",
+        "high_vpd"
+      ],
+      "then": "FIRE",
+      "lift": 4.455,
+      "confidence": 0.891,
+      "support": 0.0218
+    },
+    {
+      "if": [
+        "fire_in_block_7d",
+        "high_vpd",
+        "season_spring"
+      ],
+      "then": "FIRE",
+      "lift": 4.438,
+      "confidence": 0.888,
+      "support": 0.0217
+    },
+    {
+      "if": [
+        "fire_in_block_7d",
+        "hot",
+        "season_spring"
+      ],
+      "then": "FIRE",
+      "lift": 4.431,
+      "confidence": 0.886,
+      "support": 0.02
+    },
+    {
+      "if": [
+        "block_type_2",
+        "fire_in_block_7d",
+        "high_vpd"
+      ],
+      "then": "FIRE",
+      "lift": 4.425,
+      "confidence": 0.885,
+      "support": 0.0211
+    },
+    {
+      "if": [
+        "block_type_2",
+        "fire_in_block_7d",
+        "fire_nearby_7d"
+      ],
+      "then": "FIRE",
+      "lift": 4.384,
+      "confidence": 0.877,
+      "support": 0.0213
+    },
+    {
+      "if": [
+        "fire_in_block_7d",
+        "season_spring"
+      ],
+      "then": "FIRE",
+      "lift": 4.381,
+      "confidence": 0.876,
+      "support": 0.0234
+    },
+    {
+      "if": [
+        "fire_in_block_7d",
+        "low_humidity"
+      ],
+      "then": "FIRE",
+      "lift": 4.375,
+      "confidence": 0.875,
+      "support": 0.0313
+    },
+    {
+      "if": [
+        "fire_in_block_7d",
+        "high_vpd",
+        "hot"
+      ],
+      "then": "FIRE",
+      "lift": 4.362,
+      "confidence": 0.872,
+      "support": 0.0226
+    },
+    {
+      "if": [
+        "fire_in_block_7d",
+        "high_vpd"
+      ],
+      "then": "FIRE",
+      "lift": 4.347,
+      "confidence": 0.869,
+      "support": 0.0269
+    },
+    {
+      "if": [
+        "fire_in_block_7d",
+        "hot"
+      ],
+      "then": "FIRE",
+      "lift": 4.325,
+      "confidence": 0.865,
+      "support": 0.0227
+    },
+    {
+      "if": [
+        "fire_in_block_7d",
+        "fire_nearby_7d"
+      ],
+      "then": "FIRE",
+      "lift": 4.257,
+      "confidence": 0.851,
+      "support": 0.0328
+    },
+    {
+      "if": [
+        "block_type_2",
+        "fire_in_block_7d"
+      ],
+      "then": "FIRE",
+      "lift": 4.252,
+      "confidence": 0.85,
+      "support": 0.025
+    },
+    {
+      "if": [
+        "block_type_2",
+        "burned_same_season_before",
+        "fire_nearby_7d"
+      ],
+      "then": "FIRE",
+      "lift": 4.238,
+      "confidence": 0.848,
+      "support": 0.0204
+    },
+    {
+      "if": [
+        "fire_nearby_7d",
+        "low_humidity",
+        "season_spring"
+      ],
+      "then": "FIRE",
+      "lift": 4.175,
+      "confidence": 0.835,
+      "support": 0.0404
+    },
+    {
+      "if": [
+        "block_type_2",
+        "fire_nearby_7d",
+        "season_spring"
+      ],
+      "then": "FIRE",
+      "lift": 4.154,
+      "confidence": 0.831,
+      "support": 0.0437
+    },
+    {
+      "if": [
+        "block_type_2",
+        "fire_nearby_7d",
+        "low_humidity"
+      ],
+      "then": "FIRE",
+      "lift": 4.114,
+      "confidence": 0.823,
+      "support": 0.0427
+    },
+    {
+      "if": [
+        "fire_in_block_7d"
+      ],
+      "then": "FIRE",
+      "lift": 4.105,
+      "confidence": 0.821,
+      "support": 0.044
+    },
+    {
+      "if": [
+        "fire_nearby_7d",
+        "hot",
+        "low_humidity"
+      ],
+      "then": "FIRE",
+      "lift": 4.104,
+      "confidence": 0.821,
+      "support": 0.0393
+    },
+    {
+      "if": [
+        "block_type_2",
+        "fire_nearby_7d",
+        "high_vpd"
+      ],
+      "then": "FIRE",
+      "lift": 4.074,
+      "confidence": 0.815,
+      "support": 0.045
+    },
+    {
+      "if": [
+        "fire_nearby_7d",
+        "high_vpd",
+        "low_humidity"
+      ],
+      "then": "FIRE",
+      "lift": 4.062,
+      "confidence": 0.812,
+      "support": 0.0479
+    },
+    {
+      "if": [
+        "block_type_2",
+        "fire_nearby_7d",
+        "hot"
+      ],
+      "then": "FIRE",
+      "lift": 4.06,
+      "confidence": 0.812,
+      "support": 0.0394
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "critical_failures": [],
+  "data_integrity": [
+    "Feature-Feature Correlation"
+  ],
+  "train_test_drift": [
+    "Feature Drift",
+    "Multivariate Drift"
+  ],
+  "model_evaluation": [
+    "Simple Model Comparison",
+    "Train Test Performance",
+    "Weak Segments Performance - Test Dataset",
+    "Weak Segments Performance - Train Dataset"
+  ],
+  "test_pr_auc": 0.5168979215567677
+}

@@ -1,0 +1,90 @@
+{
+  "version": "v20261214_103438",
+  "data": "full",
+  "run_id": "20261214_103214",
+  "classification": {
+    "val": {
+      "pr_auc": 0.15560403141137635,
+      "roc_auc": 0.9118324745301097,
+      "recall_at_p20": 0.3329930236515229,
+      "f1": 0.2522891895585623,
+      "brier": 0.006701287714778703,
+      "accuracy": 0.9861409815052652,
+      "positive_rate": 0.007443744442840098
+    },
+    "test": {
+      "pr_auc": 0.13039305317041172,
+      "roc_auc": 0.880425946574309,
+      "recall_at_p20": 0.23019622093023256,
+      "f1": 0.2207406836486955,
+      "brier": 0.009025218704628059,
+      "accuracy": 0.981957649863663,
+      "positive_rate": 0.009821976672805401
+    }
+  },
+  "classifier": {
+    "name": "lightgbm",
+    "feature_set": "no_seasonal",
+    "threshold": 0.129222972972973
+  },
+  "regression": {
+    "train": {
+      "mae_log": 0.5656223891153568,
+      "rmse_log": 0.7073237445830544,
+      "r2_log": 0.4424493952505665,
+      "mae_mw": 5.909076387479026
+    },
+    "val": {
+      "mae_log": 0.7537862682078149,
+      "rmse_log": 0.9589946828633127,
+      "r2_log": 0.16209482407894715,
+      "mae_mw": 8.811941267411866
+    },
+    "test": {
+      "mae_log": 0.6996257492645835,
+      "rmse_log": 0.8918383617033074,
+      "r2_log": 0.11821482961684993,
+      "mae_mw": 7.132935083038129
+    }
+  },
+  "regressor": "lightgbm",
+  "recommendation": {
+    "model_priority": {
+      "hit_rate_at_10": 0.07926356589147286,
+      "frp_covered": 0.12252431362867355
+    },
+    "random": {
+      "hit_rate_at_10": 0.00872093023255814,
+      "frp_covered": 0.008294014260172844
+    },
+    "historical_fire_prone": {
+      "hit_rate_at_10": 0.037500000000000006,
+      "frp_covered": 0.033642563968896866
+    },
+    "zones": {
+      "mean_zones_per_day": 6.112403100775194,
+      "k": 10,
+      "eps_km": 8.0
+    }
+  },
+  "timeseries": {
+    "h1": {
+      "sarimax_mae": 45.99070807383386,
+      "seasonal_naive_mae": 67.74305555555556,
+      "sarimax_mase": 0.8875317563937632,
+      "seasonal_naive_mase": 1.307310011060903
+    },
+    "h4": {
+      "sarimax_mae": 51.434650358461134,
+      "seasonal_naive_mae": 67.74305555555556,
+      "sarimax_mase": 0.9925893182348359,
+      "seasonal_naive_mase": 1.307310011060903
+    }
+  },
+  "rules_found": 25,
+  "train_seconds": 145,
+  "gate": {
+    "passed": true,
+    "reason": "passed"
+  }
+}

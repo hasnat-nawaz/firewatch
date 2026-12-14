@@ -1,0 +1,50 @@
+# Bonus: run the whole system in containers.
+#   docker compose up -d --build                      -> API (:8000) + Prefect server (:4200) + Postgres
+#   docker compose --profile train run --rm trainer   -> retrain (shows up in the Prefect UI)
+#   docker compose --profile checks run --rm deepchecks -> DeepChecks tests (Python 3.11)
+services:
+  api:
+    build: .
+    image: firewatch-api:local
+    ports: ["8000:8000"]
+    restart: unless-stopped
+
+  prefect-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: prefect
+      POSTGRES_PASSWORD: prefect
+      POSTGRES_DB: prefect
+    volumes: ["prefect-db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prefect"]
+      interval: 5s
+      retries: 10
+
+  prefect-server:
+    image: prefecthq/prefect:3-latest
+    command: prefect server start --host 0.0.0.0
+    environment:
+      PREFECT_API_DATABASE_CONNECTION_URL: postgresql+asyncpg://prefect:prefect@prefect-db:5432/prefect
+    ports: ["4200:4200"]
+    depends_on:
+      prefect-db: {condition: service_healthy}
+
+  trainer:
+    profiles: ["train"]
+    build: {context: ., dockerfile: Dockerfile.train}
+    environment:
+      PREFECT_API_URL: http://prefect-server:4200/api
+    env_file: [{path: .env, required: false}]
+    volumes: ["./data:/app/data", "./models:/app/models", "./reports:/app/reports", "./tests/fixtures:/app/tests/fixtures"]
+    depends_on: [prefect-server]
+
+  deepchecks:
+    profiles: ["checks"]
+    image: python:3.11-slim
+    working_dir: /app
+    volumes: [".:/app"]
+    command: sh -c "pip install -q -r ml_tests/requirements.txt && python ml_tests/run_deepchecks.py"
+
+volumes:
+  prefect-db:

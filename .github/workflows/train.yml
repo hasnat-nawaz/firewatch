@@ -1,0 +1,36 @@
+# Model training trigger: runs the Prefect training flow when model code changes, every Monday, or by hand.
+# GitHub only has the 20k-row sample, so this proves the training pipeline works end to end; the full
+# retrain (which promotes a new production model) runs locally where the data lives.
+name: Train
+
+on:
+  push:
+    paths: ["model_pipeline/**", "requirements.txt"]
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Install
+        run: pip install -r requirements.txt
+      - name: Run the Prefect training flow on the sample
+        run: python -m model_pipeline.flow --sample
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trained-model-sample
+          path: |
+            models/versions/
+            reports/latest_metrics_sample.json
+            reports/experiments.csv

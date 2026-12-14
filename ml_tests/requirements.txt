@@ -1,0 +1,7 @@
+# DeepChecks environment (Python 3.11). Kept separate because DeepChecks needs older pandas/scikit-learn.
+deepchecks==0.19.1
+pandas==2.2.3
+numpy==1.26.4
+scikit-learn==1.5.2
+pyarrow==18.1.0
+setuptools<81
