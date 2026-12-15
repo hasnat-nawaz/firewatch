@@ -106,6 +106,9 @@
       background: #0d131a;
       z-index: 1;
     }
+    .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(88%);
+    }
     .map-hint { margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 
     .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 12px; }
@@ -334,8 +337,8 @@
         return;
       }
       map = L.map('map').setView([34.35, 72.95], 8);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap &copy; CARTO',
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 18
       }).addTo(map);
       patrolLayer = L.layerGroup().addTo(map);
@@ -355,16 +358,24 @@
     async function apiJson(url, opts = {}) {
       const res = await fetch(url, opts);
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      if (!res.ok) {
+        const msg = Array.isArray(data.detail)
+          ? data.detail.map((e) => `${(e.loc || []).slice(-1)[0] || 'input'}: ${e.msg}`).join('; ')
+          : data.detail;
+        throw new Error(msg || `HTTP ${res.status}`);
+      }
       return data;
     }
 
     async function loadMeta() {
       try {
         const [health, info] = await Promise.all([apiJson('/health'), apiJson('/model-info')]);
+        const clfName = typeof info.classifier === 'object' && info.classifier
+          ? (info.classifier.name || 'Model')
+          : (info.classifier || 'Model');
         document.getElementById('health-dot').classList.remove('err');
         document.getElementById('health-text').textContent =
-          `${health.model_version} · ${info.classifier || 'Model'} · ${info.n_blocks} blocks`;
+          `${health.model_version} · ${clfName} · ${info.n_blocks} blocks`;
         const [d0, d1] = info.dates_available || [];
         if (d0 && d1) {
           document.getElementById('window-pill').textContent = `Window: ${d0} → ${d1}`;
