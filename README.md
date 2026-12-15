@@ -43,7 +43,7 @@ The two pipelines are separate. The model stage only reads the finished table (`
 |---|---|
 | `data_pipeline/` | Stage 1: raw files → training table. `flow.py` is the entry point; `setup_once/` holds the one-time steps |
 | `model_pipeline/` | Stage 2: `classify.py`, `regress.py`, `recommend.py` (ranking + DBSCAN), `timeseries.py`, `rules.py`, `registry.py` (versioning), `flow.py` (Prefect) |
-| `api/` | FastAPI app (`main.py`), request/response schemas, model loader |
+| `api/` | FastAPI app (`main.py`), request/response schemas, model loader, minimal web UI (`static/index.html`) |
 | `ml_tests/` | DeepChecks suites (own Python 3.11 env) + script that prepares their input |
 | `tests/` | `unit/`, `data/`, `ml/`, `api/` pytest suites; `fixtures/sample.parquet` (20k real rows used by CI) |
 | `models/production/`, `models/current.json` | The live model the API serves (versions history in `models/versions/`, local only) |
@@ -119,8 +119,9 @@ Every run is logged in [`reports/experiments.csv`](reports/experiments.csv). Lat
 
 ## 5. API
 
-The model is loaded once at startup, and the API never trains. Interactive docs are at **`/docs`**. Every
-request is logged as JSON, with its time in the `X-Process-Time-ms` header.
+The model is loaded once at startup, and the API never trains. A minimal web dashboard is served at **`/`**
+and interactive docs are at **`/docs`**. Every request is logged as JSON, with its time in the
+`X-Process-Time-ms` header.
 
 | Endpoint | Input | Output |
 |---|---|---|

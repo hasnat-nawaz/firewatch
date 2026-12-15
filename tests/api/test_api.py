@@ -23,8 +23,10 @@ def known(client):
     return s.serving["cell_id"].iloc[0], str(s.dates[-1])
 
 
-# Health and model info answer and report the model version.
+# Root dashboard serves HTML; health and model info answer and report the model version.
 def test_health_and_info(client):
+    home = client.get("/")
+    assert home.status_code == 200 and "FireWatch-PK" in home.text
     r = client.get("/health")
     assert r.status_code == 200 and r.json()["status"] == "ok"
     assert "X-Process-Time-ms" in r.headers
