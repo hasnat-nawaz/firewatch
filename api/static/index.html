@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FireWatch-PK — Wildfire Risk & Patrol Dashboard</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --surface: #121821;
+      --surface-2: #18212d;
+      --border: #243040;
+      --text: #e6edf5;
+      --muted: #8b9bb0;
+      --accent: #ff6b35;
+      --accent-soft: rgba(255, 107, 53, 0.14);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 12px;
+      --font: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 22px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, #ff6b35, #dc2626);
+      display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 16px;
+      box-shadow: 0 4px 14px rgba(255, 107, 53, 0.35);
+    }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+
+    .header-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-size: 12px; color: var(--muted);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+    .dot.err { background: var(--danger); }
+
+    .btn-link {
+      color: var(--text); text-decoration: none; font-size: 12px; font-weight: 600;
+      padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); transition: border-color 0.15s;
+    }
+    .btn-link:hover { border-color: var(--accent); }
+
+    main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 22px 32px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+      gap: 18px;
+    }
+    @media (max-width: 1024px) { main { grid-template-columns: 1fr; } }
+
+    .col { display: flex; flex-direction: column; gap: 18px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-title { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: 0.01em; }
+    .card-sub { font-size: 12px; color: var(--muted); }
+
+    #map {
+      width: 100%;
+      height: 410px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0d131a;
+      z-index: 1;
+    }
+    .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(88%);
+    }
+    .map-hint { margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 12px; }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    input, select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; font-size: 13px; font-family: inherit;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+    button {
+      background: var(--accent); color: #fff; border: none; border-radius: 8px;
+      padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.9; }
+    button.secondary { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--border);
+    }
+    td { padding: 8px 10px; border-bottom: 1px solid rgba(36, 48, 64, 0.55); }
+    tbody tr { cursor: pointer; transition: background 0.12s; }
+    tbody tr:hover { background: var(--surface-2); }
+
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+    }
+    .badge.low { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
+    .badge.medium { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+    .badge.high { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+
+    .risk-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+      margin-top: 10px;
+    }
+    .risk-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .risk-score { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+    .bar-track { height: 7px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin-bottom: 10px; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--ok), var(--warn), var(--danger)); transition: width 0.25s; }
+    .kv-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-size: 12px; }
+    .kv { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; }
+    .kv span { display: block; color: var(--muted); font-size: 11px; }
+    .kv strong { font-size: 13px; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      font-size: 11px; padding: 3px 8px; border-radius: 6px;
+      background: var(--accent-soft); color: #ff9c75; border: 1px solid rgba(255, 107, 53, 0.28);
+    }
+
+    .forecast-list, .rules-list { display: flex; flex-direction: column; gap: 8px; }
+    .forecast-item {
+      display: grid; grid-template-columns: 92px 1fr 78px; align-items: center; gap: 10px;
+      font-size: 12px;
+    }
+    .f-bar-wrap { position: relative; height: 10px; background: var(--bg); border-radius: 999px; border: 1px solid var(--border); overflow: hidden; }
+    .f-range { position: absolute; top: 0; bottom: 0; background: rgba(255, 107, 53, 0.28); }
+    .f-point { position: absolute; top: 1px; bottom: 1px; width: 4px; border-radius: 2px; background: var(--accent); }
+
+    .rule-item {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px;
+    }
+    .rule-cond { color: var(--text); }
+    .rule-lift { font-weight: 700; color: #ff9c75; white-space: nowrap; }
+
+    .status-msg { font-size: 12px; color: var(--muted); margin-top: 6px; min-height: 18px; }
+    .status-msg.err { color: #f87171; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-mark">FW</div>
+      <div>
+        <h1>FireWatch-PK</h1>
+        <p>Northern Pakistan 5 km Forest Wildfire Intelligence</p>
+      </div>
+    </div>
+    <div class="header-meta">
+      <div class="pill" id="health-pill"><span class="dot" id="health-dot"></span><span id="health-text">Connecting…</span></div>
+      <div class="pill" id="window-pill">Window: —</div>
+      <a class="btn-link" href="/docs" target="_blank" rel="noopener">API Docs (/docs)</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="col">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Patrol &amp; Risk Map</h2>
+            <div class="card-sub">Northern Pakistan study area (33.4°–35.3° N, 71.8°–73.8° E)</div>
+          </div>
+          <span class="pill" id="zone-summary">0 zones</span>
+        </div>
+        <div id="map"></div>
+        <div class="map-hint">
+          <span>Click anywhere on the map to inspect a 5 km forest block's 3-day wildfire risk.</span>
+          <span id="map-coords">—</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Drone Patrol Planner</h2>
+            <div class="card-sub">Top blocks ranked by risk × expected fire size (MW) + DBSCAN zones</div>
+          </div>
+        </div>
+        <form id="patrol-form" class="controls">
+          <label class="field">Drones (K)
+            <input type="number" id="n-drones" min="1" max="100" value="10" style="width:82px" />
+          </label>
+          <label class="field">Date
+            <input type="date" id="patrol-date" />
+          </label>
+          <label class="field">Base Lat (opt)
+            <input type="number" id="base-lat" step="0.01" placeholder="33.70" style="width:92px" />
+          </label>
+          <label class="field">Base Lon (opt)
+            <input type="number" id="base-lon" step="0.01" placeholder="73.00" style="width:92px" />
+          </label>
+          <label class="field">Range km
+            <input type="number" id="range-km" min="1" max="500" placeholder="150" style="width:86px" />
+          </label>
+          <button type="submit" id="patrol-btn">Plan Patrol</button>
+        </form>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Visit</th>
+                <th>Block ID</th>
+                <th>Zone</th>
+                <th>Risk</th>
+                <th>Exp. MW</th>
+                <th>Coords</th>
+              </tr>
+            </thead>
+            <tbody id="patrol-tbody">
+              <tr><td colspan="6" style="color:var(--muted)">Loading patrol recommendations…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Block Risk Inspector</h2>
+            <div class="card-sub">Query by Block ID or Lat/Lon</div>
+          </div>
+        </div>
+        <form id="risk-form" class="controls" style="margin-bottom:4px">
+          <label class="field">Block ID
+            <input type="text" id="risk-cell" placeholder="686_1461" style="width:110px" />
+          </label>
+          <label class="field">Or Lat
+            <input type="number" id="risk-lat" step="0.001" placeholder="34.30" style="width:88px" />
+          </label>
+          <label class="field">Lon
+            <input type="number" id="risk-lon" step="0.001" placeholder="73.05" style="width:88px" />
+          </label>
+          <button type="submit">Inspect</button>
+        </form>
+        <div id="risk-status" class="status-msg"></div>
+        <div id="risk-result" class="risk-box" style="display:none"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Weekly Regional Outlook</h2>
+            <div class="card-sub">SARIMAX forecast with 80% confidence range</div>
+          </div>
+        </div>
+        <div id="forecast-list" class="forecast-list"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Top Fire Association Rules</h2>
+            <div class="card-sub">FP-Growth conditions → FIRE (rank by lift)</div>
+          </div>
+        </div>
+        <div id="rules-list" class="rules-list"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">FIRMS CSV Zoning</h2>
+            <div class="card-sub">Upload a NASA FIRMS CSV to clean &amp; cluster into DBSCAN zones</div>
+          </div>
+        </div>
+        <form id="csv-form" class="controls" style="margin-bottom:0">
+          <input type="file" id="csv-file" accept=".csv" style="flex:1;min-width:160px" />
+          <button type="submit" class="secondary">Cluster CSV</button>
+        </form>
+        <div id="csv-status" class="status-msg"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    const ZONE_COLORS = ['#ff6b35', '#38bdf8', '#a855f7', '#22c55e', '#facc15', '#f43f5e', '#2dd4bf'];
+    let map = null;
+    let patrolLayer = null;
+    let csvLayer = null;
+    let selectedMarker = null;
+
+    function initMap() {
+      if (typeof L === 'undefined') {
+        document.getElementById('map').innerHTML =
+          '<div style="padding:20px;color:#8b9bb0">Map tiles unavailable offline — table and risk inspector still work.</div>';
+        return;
+      }
+      map = L.map('map').setView([34.35, 72.95], 8);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 18
+      }).addTo(map);
+      patrolLayer = L.layerGroup().addTo(map);
+      csvLayer = L.layerGroup().addTo(map);
+
+      map.on('click', (e) => {
+        const lat = Number(e.latlng.lat.toFixed(4));
+        const lon = Number(e.latlng.lng.toFixed(4));
+        document.getElementById('map-coords').textContent = `${lat}, ${lon}`;
+        document.getElementById('risk-cell').value = '';
+        document.getElementById('risk-lat').value = lat;
+        document.getElementById('risk-lon').value = lon;
+        inspectRisk({ lat, lon });
+      });
+    }
+
+    async function apiJson(url, opts = {}) {
+      const res = await fetch(url, opts);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = Array.isArray(data.detail)
+          ? data.detail.map((e) => `${(e.loc || []).slice(-1)[0] || 'input'}: ${e.msg}`).join('; ')
+          : data.detail;
+        throw new Error(msg || `HTTP ${res.status}`);
+      }
+      return data;
+    }
+
+    async function loadMeta() {
+      try {
+        const [health, info] = await Promise.all([apiJson('/health'), apiJson('/model-info')]);
+        const clfName = typeof info.classifier === 'object' && info.classifier
+          ? (info.classifier.name || 'Model')
+          : (info.classifier || 'Model');
+        document.getElementById('health-dot').classList.remove('err');
+        document.getElementById('health-text').textContent =
+          `${health.model_version} · ${clfName} · ${info.n_blocks} blocks`;
+        const [d0, d1] = info.dates_available || [];
+        if (d0 && d1) {
+          document.getElementById('window-pill').textContent = `Window: ${d0} → ${d1}`;
+          const dateInput = document.getElementById('patrol-date');
+          dateInput.min = d0;
+          dateInput.max = d1;
+          dateInput.value = d1;
+        }
+      } catch (err) {
+        document.getElementById('health-dot').classList.add('err');
+        document.getElementById('health-text').textContent = `API error: ${err.message}`;
+      }
+    }
+
+    function renderPatrol(data) {
+      const tbody = document.getElementById('patrol-tbody');
+      document.getElementById('zone-summary').textContent = `${data.n_zones} zones · ${data.date}`;
+      if (!data.blocks.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted)">No blocks matched filters.</td></tr>';
+        if (patrolLayer) patrolLayer.clearLayers();
+        return;
+      }
+
+      const sortedByVisit = [...data.blocks].sort((a, b) => a.visit_order - b.visit_order);
+      tbody.innerHTML = data.blocks.map((b) => {
+        const lvl = b.risk_score >= 0.4 ? 'high' : b.risk_score >= 0.15 ? 'medium' : 'low';
+        return `<tr data-cell="${b.cell_id}" data-lat="${b.lat}" data-lon="${b.lon}">
+          <td><strong>#${b.visit_order}</strong></td>
+          <td><code>${b.cell_id}</code></td>
+          <td>Z${b.zone}</td>
+          <td><span class="badge ${lvl}">${(b.risk_score * 100).toFixed(1)}%</span></td>
+          <td>${b.expected_frp_mw.toFixed(2)}</td>
+          <td style="color:var(--muted)">${b.lat.toFixed(2)}, ${b.lon.toFixed(2)}</td>
+        </tr>`;
+      }).join('');
+
+      tbody.querySelectorAll('tr').forEach((tr) => {
+        tr.addEventListener('click', () => {
+          const cell_id = tr.dataset.cell;
+          const lat = Number(tr.dataset.lat);
+          const lon = Number(tr.dataset.lon);
+          document.getElementById('risk-cell').value = cell_id;
+          document.getElementById('risk-lat').value = '';
+          document.getElementById('risk-lon').value = '';
+          if (map) map.panTo([lat, lon]);
+          inspectRisk({ cell_id });
+        });
+      });
+
+      if (patrolLayer && map) {
+        patrolLayer.clearLayers();
+        const route = sortedByVisit.map((b) => [b.lat, b.lon]);
+        if (route.length > 1) {
+          L.polyline(route, { color: '#ff6b35', weight: 2, dashArray: '5, 6', opacity: 0.75 }).addTo(patrolLayer);
+        }
+        data.blocks.forEach((b) => {
+          const color = ZONE_COLORS[Math.abs(b.zone) % ZONE_COLORS.length];
+          const m = L.circleMarker([b.lat, b.lon], {
+            radius: 7 + Math.min(8, b.risk_score * 14),
+            color,
+            fillColor: color,
+            fillOpacity: 0.72,
+            weight: 2
+          }).addTo(patrolLayer);
+          m.bindPopup(`<strong>Visit #${b.visit_order} · ${b.cell_id}</strong><br/>
+            Zone ${b.zone} · Risk ${(b.risk_score * 100).toFixed(1)}%<br/>
+            Expected FRP: ${b.expected_frp_mw.toFixed(2)} MW`);
+          m.on('click', () => {
+            document.getElementById('risk-cell').value = b.cell_id;
+            inspectRisk({ cell_id: b.cell_id });
+          });
+        });
+        if (route.length) map.fitBounds(route, { padding: [28, 28], maxZoom: 10 });
+      }
+    }
+
+    async function runPatrol(e) {
+      if (e) e.preventDefault();
+      const btn = document.getElementById('patrol-btn');
+      btn.disabled = true;
+      try {
+        const body = { n_drones: Number(document.getElementById('n-drones').value) || 10 };
+        const dateVal = document.getElementById('patrol-date').value;
+        if (dateVal) body.date = dateVal;
+        const blat = document.getElementById('base-lat').value;
+        const blon = document.getElementById('base-lon').value;
+        const rkm = document.getElementById('range-km').value;
+        if (blat && blon) { body.base_lat = Number(blat); body.base_lon = Number(blon); }
+        if (rkm) body.range_km = Number(rkm);
+        const data = await apiJson('/recommend/patrol', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        renderPatrol(data);
+        if (data.blocks.length && !document.getElementById('risk-result').innerHTML) {
+          inspectRisk({ cell_id: data.blocks[0].cell_id });
+        }
+      } catch (err) {
+        document.getElementById('patrol-tbody').innerHTML =
+          `<tr><td colspan="6" style="color:#f87171">${err.message}</td></tr>`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function inspectRisk(payload) {
+      const status = document.getElementById('risk-status');
+      const box = document.getElementById('risk-result');
+      const dateVal = document.getElementById('patrol-date').value;
+      if (dateVal && !payload.date) payload.date = dateVal;
+      status.className = 'status-msg';
+      status.textContent = 'Scoring block…';
+      try {
+        const d = await apiJson('/predict/risk', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        status.textContent = '';
+        const pct = (d.risk_score * 100).toFixed(1);
+        const rulesHtml = d.matching_rules && d.matching_rules.length
+          ? `<div class="chips">${d.matching_rules.map((r) =>
+              `<span class="chip">${(r.if || []).join(' + ')} (lift ${r.lift})</span>`).join('')}</div>`
+          : '<div style="font-size:12px;color:var(--muted);margin-top:8px">No high-lift fire rules triggered.</div>';
+        box.style.display = 'block';
+        box.innerHTML = `
+          <div class="risk-top">
+            <div>
+              <div style="font-size:12px;color:var(--muted)">Block <code>${d.cell_id || 'custom'}</code> · ${d.date || '—'}</div>
+              <div class="risk-score">${pct}%</div>
+            </div>
+            <div style="text-align:right">
+              <span class="badge ${d.risk_level}">${d.risk_level}</span>
+              ${d.alert ? '<div style="font-size:11px;color:#f87171;font-weight:700;margin-top:4px">ALERT TRIGGERED</div>' : ''}
+            </div>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, d.risk_score * 100)}%"></div></div>
+          <div class="kv-grid">
+            <div class="kv"><span>Expected FRP</span><strong>${d.expected_frp_mw.toFixed(3)} MW</strong></div>
+            <div class="kv"><span>FRP if fire</span><strong>${d.frp_if_fire_mw.toFixed(2)} MW</strong></div>
+          </div>
+          ${rulesHtml}`;
+      } catch (err) {
+        status.className = 'status-msg err';
+        status.textContent = err.message;
+      }
+    }
+
+    async function loadForecastAndRules() {
+      try {
+        const [fData, rData] = await Promise.all([
+          apiJson('/forecast/weekly?weeks=4'),
+          apiJson('/rules?min_lift=2&limit=5')
+        ]);
+        const maxHigh = Math.max(1, ...fData.forecast.map((f) => f.high_80));
+        document.getElementById('forecast-list').innerHTML = fData.forecast.map((f) => {
+          const left = (f.low_80 / maxHigh) * 100;
+          const width = Math.max(2, ((f.high_80 - f.low_80) / maxHigh) * 100);
+          const pt = (f.fires / maxHigh) * 100;
+          return `<div class="forecast-item">
+            <span style="color:var(--muted)">${f.week_ending}</span>
+            <div class="f-bar-wrap" title="80% range: ${f.low_80} – ${f.high_80}">
+              <div class="f-range" style="left:${left}%;width:${width}%"></div>
+              <div class="f-point" style="left:${pt}%"></div>
+            </div>
+            <strong style="text-align:right">${f.fires.toFixed(1)} fires</strong>
+          </div>`;
+        }).join('');
+
+        document.getElementById('rules-list').innerHTML = rData.rules.map((r) => `
+          <div class="rule-item">
+            <span class="rule-cond">${r.if.join(' + ')}</span>
+            <span class="rule-lift">${r.lift.toFixed(2)}×</span>
+          </div>`).join('');
+      } catch (err) {
+        document.getElementById('forecast-list').textContent = err.message;
+      }
+    }
+
+    document.getElementById('patrol-form').addEventListener('submit', runPatrol);
+    document.getElementById('risk-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cell = document.getElementById('risk-cell').value.trim();
+      const lat = document.getElementById('risk-lat').value;
+      const lon = document.getElementById('risk-lon').value;
+      if (cell) return inspectRisk({ cell_id: cell });
+      if (lat && lon) return inspectRisk({ lat: Number(lat), lon: Number(lon) });
+      const status = document.getElementById('risk-status');
+      status.className = 'status-msg err';
+      status.textContent = 'Enter a Block ID or both Lat and Lon.';
+    });
+
+    document.getElementById('csv-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const file = document.getElementById('csv-file').files[0];
+      const status = document.getElementById('csv-status');
+      if (!file) { status.className = 'status-msg err'; status.textContent = 'Select a FIRMS CSV first.'; return; }
+      status.className = 'status-msg';
+      status.textContent = 'Clustering fires…';
+      try {
+        const fd = new FormData();
+        fd.append('file', file);
+        const data = await apiJson('/zones/from-csv', { method: 'POST', body: fd });
+        status.textContent = `Kept ${data.counts.in_forest_blocks} forest fires across ${data.n_zones} zones.`;
+        if (csvLayer && map) {
+          csvLayer.clearLayers();
+          L.geoJSON(data.geojson, {
+            pointToLayer: (feat, latlng) => {
+              const z = feat.properties.zone;
+              const c = z < 0 ? '#94a3b8' : ZONE_COLORS[z % ZONE_COLORS.length];
+              return L.circleMarker(latlng, { radius: 6, color: c, fillColor: c, fillOpacity: 0.8 });
+            },
+            onEachFeature: (feat, layer) => {
+              const p = feat.properties;
+              layer.bindPopup(`Zone ${p.zone} · ${p.cell_id}<br/>FRP: ${p.frp} MW (${p.local_date})`);
+            }
+          }).addTo(csvLayer);
+        }
+      } catch (err) {
+        status.className = 'status-msg err';
+        status.textContent = err.message;
+      }
+    });
+
+    (async () => {
+      initMap();
+      await loadMeta();
+      await Promise.all([runPatrol(), loadForecastAndRules()]);
+    })();
+  </script>
+</body>
+</html>

@@ -8,10 +8,12 @@ import json
 import logging
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
+from fastapi.responses import FileResponse
 
 from api.model_store import ModelStore
 from api.schemas import (
@@ -69,6 +71,12 @@ async def timing(request: Request, call_next):
 # The loaded model store.
 def store() -> ModelStore:
     return app.state.store
+
+
+# Serve the minimal web dashboard at the root URL.
+@app.get("/", include_in_schema=False)
+def dashboard():
+    return FileResponse(Path(__file__).parent / "static" / "index.html")
 
 
 # Liveness check used by Docker HEALTHCHECK and the CD smoke test.
