@@ -329,6 +329,7 @@
     let patrolLayer = null;
     let csvLayer = null;
     let selectedMarker = null;
+    let alertThreshold = 0.129;  // replaced by the live model's tuned threshold from /model-info
 
     function initMap() {
       if (typeof L === 'undefined') {
@@ -370,6 +371,9 @@
     async function loadMeta() {
       try {
         const [health, info] = await Promise.all([apiJson('/health'), apiJson('/model-info')]);
+        if (info.classifier && typeof info.classifier.threshold === 'number') {
+          alertThreshold = info.classifier.threshold;
+        }
         const clfName = typeof info.classifier === 'object' && info.classifier
           ? (info.classifier.name || 'Model')
           : (info.classifier || 'Model');
@@ -401,7 +405,8 @@
 
       const sortedByVisit = [...data.blocks].sort((a, b) => a.visit_order - b.visit_order);
       tbody.innerHTML = data.blocks.map((b) => {
-        const lvl = b.risk_score >= 0.4 ? 'high' : b.risk_score >= 0.15 ? 'medium' : 'low';
+        // Same rule as the API: high at the alert threshold, medium at half of it.
+        const lvl = b.risk_score >= alertThreshold ? 'high' : b.risk_score >= alertThreshold / 2 ? 'medium' : 'low';
         return `<tr data-cell="${b.cell_id}" data-lat="${b.lat}" data-lon="${b.lon}">
           <td><strong>#${b.visit_order}</strong></td>
           <td><code>${b.cell_id}</code></td>
