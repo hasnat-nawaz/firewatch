@@ -451,6 +451,17 @@
         : { paddingTopLeft: [430, 100], paddingBottomRight: [110, 100] };
     }
 
+    // Block grid: one line per 0.05 degree boundary in the study area, stronger as you zoom in.
+    function drawGrid() {
+      const lines = [];
+      for (let i = 0; i <= 38; i++) lines.push([[33.4 + i * BLOCK_DEG, 71.8], [33.4 + i * BLOCK_DEG, 73.8]]);
+      for (let i = 0; i <= 40; i++) lines.push([[33.4, 71.8 + i * BLOCK_DEG], [35.3, 71.8 + i * BLOCK_DEG]]);
+      const grid = L.polyline(lines, { color: '#1d2b26', weight: 1, interactive: false, smoothFactor: 0 }).addTo(map);
+      const fade = () => grid.setStyle({ opacity: map.getZoom() < 8.5 ? 0.14 : map.getZoom() < 10 ? 0.22 : 0.36 });
+      map.on('zoomend', fade);
+      fade();
+    }
+
     // Build the base map and the click-to-inspect handler.
     function initMap() {
       if (typeof L === 'undefined') {
@@ -467,6 +478,7 @@
       // Fade everything the model does not cover.
       L.polygon([[[10, 40], [10, 110], [60, 110], [60, 40]], [[33.4, 71.8], [33.4, 73.8], [35.3, 73.8], [35.3, 71.8]]],
         { stroke: false, fillColor: '#f4f6f5', fillOpacity: 0.5, interactive: false }).addTo(map);
+      drawGrid();
       patrolLayer = L.layerGroup().addTo(map);
       csvLayer = L.layerGroup().addTo(map);
 
@@ -590,6 +602,9 @@
         const gap = map.project([34.4, 72.85], zoom).x - map.project([34.4, 72.8], zoom).x;
         const size = Math.round(Math.min(28, Math.max(17, gap + 4)));
         data.blocks.forEach((b) => {
+          const c = cellCentre(b.cell_id);
+          const fill = { high: '#d63324', medium: '#f5b82e', low: '#2f8450' }[levelOf(b.risk_score)];
+          if (c) L.rectangle([[c[0] - 0.025, c[1] - 0.025], [c[0] + 0.025, c[1] + 0.025]], { color: fill, weight: 1.5, fillColor: fill, fillOpacity: 0.35, interactive: false }).addTo(patrolLayer);
           const m = L.marker([b.lat, b.lon], {
             icon: L.divIcon({ className: '', iconSize: [size, size], html: `<div class="pin ${size < 22 ? 'small' : ''} ${levelOf(b.risk_score)}" style="--i:${Math.min(b.visit_order, 20)};font-size:${Math.max(10, Math.round(size * 0.47))}px">${b.visit_order}</div>` }),
             zIndexOffset: Math.round(b.risk_score * 1000),
