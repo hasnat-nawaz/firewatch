@@ -218,6 +218,22 @@
         <div id="risk-status" class="status-msg"></div>
         <div id="risk-result" class="risk-box hidden"></div>
       </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Weekly regional outlook</h2>
+            <div class="card-sub">SARIMAX time-series forecast</div>
+          </div>
+        </div>
+        <p class="explain">This is for the <b>whole study area</b> (all forest blocks together), <b>not one block</b>:
+          the number of satellite fire detections expected each week. The range shows where the real number
+          should fall 8 times out of 10.</p>
+        <table>
+          <thead><tr><th>Week ending</th><th>Expected fires</th><th>Likely range (80%)</th><th></th></tr></thead>
+          <tbody id="forecast-tbody"></tbody>
+        </table>
+      </section>
     </div>
 
     <!-- Right: page 2, Insights -->
@@ -236,21 +252,6 @@
         </table>
       </section>
 
-      <section class="card">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title">Weekly regional outlook</h2>
-            <div class="card-sub">SARIMAX time-series forecast</div>
-          </div>
-        </div>
-        <p class="explain">This is for the <b>whole study area</b> (all forest blocks together), <b>not one block</b>:
-          the number of satellite fire detections expected each week. The range shows where the real number
-          should fall 8 times out of 10.</p>
-        <table>
-          <thead><tr><th>Week ending</th><th>Expected fires</th><th>Likely range (80%)</th><th></th></tr></thead>
-          <tbody id="forecast-tbody"></tbody>
-        </table>
-      </section>
 
       <section class="card">
         <div class="card-head">
