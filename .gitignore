@@ -28,6 +28,7 @@ reports/latest_metrics_sample.json
 # Project report (shared outside git)
 *.docx
 ~$*.docx
+*.pdf
 
 # Screenshots for the report (they live in the report, not the repo)
 ss/

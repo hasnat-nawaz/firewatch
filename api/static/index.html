@@ -81,6 +81,17 @@
     .medium { background: var(--medium); color: #2c2000; }
     .high { background: var(--high); color: #fff; }
 
+    /* Block types page */
+    .types { margin-top: 12px; }
+    .types li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+    .types li:first-child { border-top: 0; }
+    .types .sw { flex: none; width: 18px; height: 18px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, 0.18); }
+    .types .what { flex: 1; min-width: 0; font-weight: 550; }
+    .types small { display: block; font-size: 13px; font-weight: 400; color: var(--ink-3); }
+    .types b { font-weight: 650; }
+    .type-block { margin-top: 14px; padding: 14px 16px; border-radius: 12px; background: var(--soft); }
+    .type-block h2 { font-size: 16px; font-weight: 650; margin-bottom: 4px; }
+
     .legend { position: fixed; z-index: 2; right: 72px; bottom: 30px; display: flex; gap: 18px; align-items: center; height: 40px; padding: 0 16px; border-radius: 10px; font-size: 13px; }
     .legend span { display: inline-flex; align-items: center; gap: 7px; }
     .legend b { font-weight: 600; }
@@ -228,6 +239,7 @@
 
   <nav class="card tabs" aria-label="Sections">
     <button type="button" data-tab="patrol" aria-current="page">Patrol</button>
+    <button type="button" data-tab="types">Block types</button>
     <button type="button" data-tab="outlook">Outlook</button>
     <button type="button" data-tab="rules">Rules</button>
     <button type="button" data-tab="upload">Upload</button>
@@ -263,6 +275,13 @@
           </div>
         </form>
         <div id="patrol-list" class="stops"></div>
+      </section>
+
+      <section class="view" data-view="types" hidden>
+        <h1>Block types</h1>
+        <p class="sub">K-Means grouped the forest blocks by the months they burned in (2012–2021). Click any block on the map to see its data.</p>
+        <ul id="types-list" class="types"></ul>
+        <div id="type-block" class="type-block"><p class="muted">No block selected yet.</p></div>
       </section>
 
       <section class="view" data-view="outlook" hidden>
@@ -317,7 +336,7 @@
     </section>
   </main>
 
-  <div class="card legend" aria-label="Fire risk colours"><b>Fire risk</b><span><i class="low"></i>Low</span><span><i class="medium"></i>Medium</span><span><i class="high"></i>High</span><span><i style="background:#7d8783;opacity:.6;border-radius:2px"></i>Not forest</span></div>
+  <div class="card legend" id="legend" aria-label="Map colours"><b>Fire risk</b><span><i class="low"></i>Low</span><span><i class="medium"></i>Medium</span><span><i class="high"></i>High</span><span><i style="background:#7d8783;opacity:.6;border-radius:2px"></i>Not forest</span></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
@@ -330,8 +349,20 @@
       fire_in_block_7d: 'Fire here in last 7 days', fire_nearby_7d: 'Fire nearby in last 7 days', no_rain_7d: 'No rain in 7 days',
       season_spring: 'April to June', season_winter: 'November to February', burned_same_season_before: 'Burned in past seasons'
     };
+    // K-Means block types (from the latest training run) with light map colours.
+    const TYPES = {
+      0: { color: '#d5dbe0', name: 'Quiet', when: 'Did not burn in 2012–2021' },
+      1: { color: '#d9c8f5', name: 'Mixed seasons', when: 'Both seasons, mostly winter (peak Feb)' },
+      2: { color: '#fdd2a8', name: 'Summer burner', when: 'Mostly May–June (peak June)' },
+      3: { color: '#bcd9f7', name: 'Winter burner', when: 'Mostly Nov–Feb (peak Dec)' },
+      4: { color: '#bfe8c9', name: 'Winter burner, rare fires', when: 'Mostly Nov–Feb (peak Nov), few fires' }
+    };
     let map = null;
     let patrolLayer = null;
+    let typesLayer = null;
+    let typeSel = null;
+    let blockData = null;
+    let riskLegend = '';
     let csvLayer = null;
     let selectedMarker = null;
     let selectedCell = null;
@@ -420,6 +451,14 @@
         if (b.dataset.tab === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
       });
       $('block-card').hidden = name !== 'patrol';
+      if (!map || !typesLayer) return;
+      const types = name === 'types';
+      if (types) { map.addLayer(typesLayer); map.removeLayer(patrolLayer); } else { map.removeLayer(typesLayer); map.addLayer(patrolLayer); }
+      if (!types && typeSel) { typeSel.remove(); typeSel = null; }
+      $('legend').innerHTML = types
+        ? '<b>Block type</b>' + Object.entries(TYPES).map(([t, v]) => `<span><i style="background:${v.color};border-radius:2px;border:1px solid rgba(0,0,0,.2)"></i>${t}</span>`).join('')
+          + '<span><i style="background:#7d8783;opacity:.6;border-radius:2px"></i>Not forest</span>'
+        : riskLegend;
     }
 
     // Open or close the plan settings.
@@ -466,18 +505,67 @@
     async function drawNonForest() {
       try {
         const data = await apiJson('/map/blocks');
+        blockData = data;
         const layer = L.layerGroup().addTo(map);
         data.blocks.filter((b) => !b.kept).forEach((b) => {
           L.rectangle([[b.s, b.w], [b.s + data.cell_deg, b.w + data.cell_deg]],
             { stroke: false, fillColor: '#7d8783', fillOpacity: 0.38, interactive: false }).addTo(layer);
         });
+        // Block types layer: shown only on the Block types tab.
+        typesLayer = L.layerGroup();
+        data.blocks.filter((b) => b.kept).forEach((b) => {
+          const t = TYPES[b.block_type] || { color: '#ffffff', name: `Type ${b.block_type}` };
+          L.rectangle([[b.s, b.w], [b.s + data.cell_deg, b.w + data.cell_deg]],
+            { color: '#5f6b66', weight: 0.5, opacity: 0.5, fillColor: t.color, fillOpacity: 0.75, bubblingMouseEvents: false })
+            .bindTooltip(`Block ${b.id} · type ${b.block_type}: ${t.name}`, { sticky: true })
+            .on('click', () => showTypeBlock(b))
+            .addTo(typesLayer);
+        });
+        renderTypes();
       } catch (err) {
         // The map still works without the grey layer.
       }
     }
 
+    // Block type list with how many forest blocks each type has.
+    function renderTypes() {
+      const n = {};
+      blockData.blocks.filter((b) => b.kept).forEach((b) => { n[b.block_type] = (n[b.block_type] || 0) + 1; });
+      $('types-list').innerHTML = Object.entries(TYPES).map(([t, v]) => `<li>
+          <span class="sw" style="background:${v.color}"></span>
+          <span class="what">Type ${t} · ${esc(v.name)}<small>${esc(v.when)}</small></span>
+          <b>${n[t] || 0}</b></li>`).join('');
+    }
+
+    // Data for one block on the Block types page.
+    function showTypeBlock(b) {
+      const t = TYPES[b.block_type] || { name: '', when: '' };
+      const w = b.weather || {};
+      const s = blockData.cell_deg;
+      if (typeSel) typeSel.remove();
+      typeSel = L.rectangle([[b.s, b.w], [b.s + s, b.w + s]], { color: '#1d2b26', weight: 2.5, fill: false, interactive: false }).addTo(map);
+      const lvl = levelOf(b.risk);
+      $('type-block').innerHTML = `<h2>Block ${esc(b.id)}</h2>
+        <p class="muted">${fmtPlace(b.s + s / 2, b.w + s / 2)}</p>
+        <dl class="facts" style="margin-top:8px">${factsHtml([
+          ['Block type', `${b.block_type} · ${esc(t.name)}`],
+          ['When it burns', esc(t.when)],
+          ['Forest cover', `${b.forest_pct}%`],
+          ['Weather point', esc(b.weather_id)],
+          [`Fire risk, ${fmtDate(blockData.date)}`, `${(b.risk * 100).toFixed(1)}% <span class="pin ${lvl}" style="display:inline-block;width:auto;height:auto;padding:1px 7px;border-radius:999px;font-size:11px;box-shadow:none;animation:none">${lvl}</span>`],
+          ['Expected fire size', `${b.exp_frp.toFixed(2)} MW`],
+          ['Max temperature', `${w.temperature_2m_max}°C`],
+          ['Min humidity', `${w.relative_humidity_2m_min}%`],
+          ['Wind gusts', `${w.wind_gusts_10m_max} km/h`],
+          ['Rain, last 7 days', `${w.rain_7d} mm`],
+          ['Days since rain', w.days_since_rain],
+          ['Fires here / nearby, 7 days', `${w.fires_7d} / ${w.nbr_fires_7d}`]
+        ])}</dl>`;
+    }
+
     // Build the base map and the click-to-inspect handler.
     function initMap() {
+      riskLegend = $('legend').innerHTML;
       if (typeof L === 'undefined') {
         $('map').innerHTML = '<div class="map-empty">The map needs an internet connection. The patrol list and block lookup still work.</div>';
         return;
@@ -498,6 +586,7 @@
       csvLayer = L.layerGroup().addTo(map);
 
       map.on('click', (e) => {
+        if (document.querySelector('[data-tab="types"]').hasAttribute('aria-current')) return;
         const lat = Number(e.latlng.lat.toFixed(4));
         const lon = Number(e.latlng.lng.toFixed(4));
         $('risk-cell').value = '';
