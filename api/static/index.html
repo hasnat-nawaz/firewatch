@@ -1,323 +1,514 @@
 <!DOCTYPE html>
 <!--
-  FireWatch-PK dashboard, served by the API at "/". Two pages share one map:
-  "Patrol & Risk" (risk per 5 km block, drone plan, block inspector) and "Insights" (block types, weekly
-  outlook, fire rules, model card, FIRMS CSV zoning). All data comes from the same API with relative URLs.
+  FireWatch-PK dashboard: one self-contained page served at "/". A full-page map with one panel (Patrol, Outlook, Rules,
+  Upload, Model) and a card for the selected block.
+  Fonts (Instrument Sans, Commit Mono, both SIL OFL 1.1) and icons are embedded, so no extra static route is needed.
 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FireWatch-PK — Wildfire Risk & Patrol Dashboard</title>
+  <meta name="theme-color" content="#ffffff" />
+  <title>FireWatch-PK · Wildfire patrol map</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFKklEQVR4nMRXe1CUVRT/7bKxoImagJoKCAjq2JTiI3OsKXPwkTZNMzmOoikPbcEgghwIsxB0eASJIvKIp4gOgVqBIYHmH4yUjjVq8n4sb8EQkJLl1T3fLh/7ybeAjshv5u7ee+6955zvnHPPuVcKLfT395uxFsTaLdZU/c8OKg1P4m2mLVOiJdyJ/Z1g7QWMLbpZU0gkkjheAY3wWDxfOJMSEo1JyjD2X/44yBLWMvbjOg7CoZHpSha4xTqLRrOjvLIChTeuo7i0BMVlpbhbXMTRF85fABureZhvY4PldkthZTEXo8RtUkCFYSzA5pH322XEpSShoPAaRoPVK1fB0WEn3l79Jpifh1vaTQr065rNzs1BYGgwaupq8TQwn2MGP6/9sF/zrs41OhWIio/DkbAQAe3FiROxY+s22FrbwMLMDFZz1aYur6xElVKJopIipJxNw8POTsE+H09vfLLbaXQK0NAv4BuO0QAM5AbYtW07XJ33wGiSkYCBqqYa+nPM+XFbezsiY6ORcDoFXV1dPN1hy1YE+B0c4hKBAiqVCm7envglL5df8OqiVxAXcQLTTU2HaN/5ewEa/H1glZkLib6+YK6hqRGO+xS4/fcdnrZhrT0igkKhr7VWqr3Jx/+gQDgF0Q9JqaLC+3t60BDwJbob69F8MnzI/MzpM5CRnMrxGADF1IFAf8E6XoH8q1eQfj6TnyCTJURGQy6XQwz//Xkd3fXq4LyfHIeOy5eGrDE0MOR4bPngQ56WlpGOX6/k82POBc0tLXhn83rOf4R1a9Yi5uhxUcG9rf9wcdKem4WmkEODjGQyWCRnwsBmgei+vZ99ylmAMNnICHkXsmFqYgIpMVN4efDCZ8+ahbDDQaJM0NcLpbsTWs8kMU16BVPkkjpfD+5fDKEBR/DyjJlcn2RRrBH0Fi9f+nVsUoJ6INVDamw85syaLcqkLfsCWtNT8e9NZv5aJXrb2wTzvQ9aoT/bTNQKFHh2ry1G+rlMzoK19XWYZ2UtDELuS3TnJXTk5fB9On5ieFhwVed+OoITWS7RhnTz+o1Y9fpK9RcwEys+9xiSSAbQ0/YAI6HnfosonXi6uLuhvUPt6jeWr8B79ushJa0iQ8JhYmzMTVDa9fLzEWUit7TGSJBbWIrSPXy80XiviesbTzNGVFgE1+dc8NLUqTjJCFKp2iMUrV8dPjTEHZPXbcJIMLIXriEe3gd8cSk/Ty2QyYj57himTpkyqABh2RI7uO9V8BsTT5/ijk6PVlRPsFuBaTucoAvTdrpgwpJl/Jgyq7O7K86ey+Bpnq77sHTxEn4sSMVidYB8Fc+SyQRDQ55GSac5KhxdFWXcWG45Dyaunpj01mDVI587uDjixl83eZrLx7u56qgN0WoYkxiPwG+DeRfMMJ2OPbscse2jLVxhGgClYYmeDDKTwVT9qOsRUs6kITrxe9xrblYLYXFGhYiy6+PQWY7PZ/0ET9/96NFKOJTBtjMmdPuhcmxtaclc1IvqGiUqq6tRUl6KU8x6A0mNINPTw1FWgDat2yAmBsNeSKqU1QiLPIYfL2ahr68PTwJKau9v2AgPhRtT1lznuhGvZITyqkqEHY/AzzkXh01UBIpy+loSPIq7YfcTXUorqqpw7Y9ClFaUcxfSO0V3mYllsGWX0YW285lLrLBy2QrMNTfHKMFdSqnyfIHxQfC4P0woFStZR4HnD3ofKrlMqHkoOmu0GmuQDGfB43QAGnfQU40OrS2enVtIaDFr2axFaqzO4X8AAAD//7Ayel4AAAAGSURBVAMAwoV+ADxkwPAAAAAASUVORK5CYII=" />
+  <link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNyIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0yIDE2QzYgOS41IDEwLjUgNi41IDE2IDYuNVMyNiA5LjUgMzAgMTZjLTQgNi41LTguNSA5LjUtMTQgOS41UzYgMjIuNSAyIDE2eiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMWQyYjI2IiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNMTYuNiA5LjVjLjMgMi42IDQuMiA0LjIgNC4yIDcuOWE0LjggNC44IDAgMCAxLTkuNiAwYzAtMS43LjgtMi45IDEuOS0zLjkuMyAxLjEuOCAxLjcgMS41IDEuOC0uMy0yLjMuMy00LjMgMi01Ljh6IiBmaWxsPSIjZDYzMzI0Ii8+PC9zdmc+" />
+  <link rel="apple-touch-icon" href="data:image/png;base64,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" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <style>
     :root {
-      --bg: #0b0f14; --surface: #121821; --surface-2: #18212d; --border: #243040;
-      --text: #e6edf5; --muted: #8b9bb0; --accent: #ff6b35;
-      --low: #4ade80; --medium: #f59e0b; --high: #dc2626; --grid: #ef4444; --weather: #3b82f6; --drone: #22d3ee;
-      --radius: 12px;
-      --font: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color-scheme: light;
+      --ink: #1d2b26;
+      --ink-2: #55625c;
+      --ink-3: #66736d;
+      --paper: #ffffff;
+      --soft: #f2f5f3;
+      --line: #e5eae7;
+      --line-2: #cbd4cf;
+
+      /* Risk levels, the only strong colours on the page */
+      --low: #2f8450;
+      --medium: #f5b82e;
+      --high: #d63324;
+
+      --ui: "Instrument Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+      --mono: "Commit Mono", ui-monospace, Consolas, monospace;
+      --shadow: 0 1px 2px rgba(29, 43, 38, 0.08), 0 12px 32px rgba(29, 43, 38, 0.13);
+      --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+      --pad: 24px;
     }
+
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; line-height: 1.5; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: #e9ecea; color: var(--ink); font: 400 14px/1.45 var(--ui); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+    h1, h2, p, dl, dd, ul { margin: 0; padding: 0; }
+    ul { list-style: none; }
+    svg { display: block; flex: none; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .muted { color: var(--ink-3); }
+    .err { color: #b3261a !important; }
+    .card { background: var(--paper); border-radius: 16px; box-shadow: var(--shadow); }
 
-    header {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 12px 22px; background: var(--surface); border-bottom: 1px solid var(--border);
-      position: sticky; top: 0; z-index: 1000;
+    /* ---------- Map ---------- */
+    #map { position: fixed; inset: 0; background: #e9ecea; font: inherit; z-index: 0; }
+    .leaflet-tile-pane { filter: saturate(0.35) brightness(1.06) contrast(0.88); }
+    .leaflet-bar { border: 0 !important; border-radius: 10px !important; overflow: hidden; box-shadow: var(--shadow) !important; }
+    .leaflet-bar a { width: 34px !important; height: 34px !important; color: var(--ink) !important; border-color: var(--line) !important; font: 400 18px/33px var(--ui) !important; }
+    .leaflet-bar a:hover { background: var(--soft) !important; }
+    .leaflet-bar a.leaflet-disabled { color: #a3ada8 !important; background: #fff !important; }
+    .leaflet-right .leaflet-control-zoom { margin: 0 24px 12px 0; }
+    .leaflet-control-attribution { font: 11px/1.6 var(--ui) !important; color: var(--ink-2) !important; background: rgba(255, 255, 255, 0.82) !important; padding: 1px 8px !important; }
+    .leaflet-control-attribution a { color: inherit !important; }
+    .leaflet-popup-content-wrapper { border-radius: 12px; box-shadow: var(--shadow); color: var(--ink); }
+    .leaflet-popup-content { margin: 12px 16px; font: 13px/1.5 var(--ui); }
+    .leaflet-popup-content strong { display: block; font-weight: 600; }
+    .map-empty { display: grid; place-items: center; height: 100%; padding: 24px 24px 24px 420px; text-align: center; color: var(--ink-2); }
+
+    .pin {
+      display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; font: 650 13px/1 var(--ui);
+      box-shadow: 0 0 0 2.5px #fff, 0 2px 8px rgba(0, 0, 0, 0.35); animation: pop 340ms var(--ease) both; animation-delay: calc(var(--i, 0) * 18ms);
+      transition: transform 140ms var(--ease), box-shadow 140ms;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-mark {
-      width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg, #ff6b35, #dc2626);
-      display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 16px;
+    .pin.small { box-shadow: 0 0 0 1.5px #fff, 0 1px 4px rgba(0, 0, 0, 0.35); }
+    .leaflet-marker-icon:hover .pin { transform: scale(1.12); }
+    .leaflet-marker-icon.on { z-index: 9999 !important; }
+    .leaflet-marker-icon.on .pin, .leaflet-marker-icon:focus-visible .pin { box-shadow: 0 0 0 2.5px #fff, 0 0 0 5.5px var(--ink); }
+    .leaflet-marker-icon.on .pin.small { box-shadow: 0 0 0 1px #fff, 0 0 0 3px var(--ink); }
+    .leaflet-marker-icon:focus-visible { outline: none; }
+    .low { background: var(--low); color: #fff; }
+    .medium { background: var(--medium); color: #2c2000; }
+    .high { background: var(--high); color: #fff; }
+
+    .legend { position: fixed; z-index: 2; right: 72px; bottom: 30px; display: flex; gap: 18px; align-items: center; height: 40px; padding: 0 16px; border-radius: 10px; font-size: 13px; }
+    .legend span { display: inline-flex; align-items: center; gap: 7px; }
+    .legend b { font-weight: 600; }
+    .legend i { width: 11px; height: 11px; border-radius: 50%; }
+
+    /* ---------- Tabs ---------- */
+    .tabs { position: fixed; z-index: 3; top: 24px; right: 24px; display: flex; gap: 2px; padding: 5px; border-radius: 12px; }
+    .tabs button { position: relative; height: 36px; padding: 0 15px; border: 0; border-radius: 8px; background: none; color: var(--ink-2); font-weight: 550; transition: background 140ms, color 140ms; }
+    .tabs button:hover { background: var(--soft); color: var(--ink); }
+    .tabs button[aria-current] { background: var(--ink); color: #fff; }
+    .tabs button.alert::after { content: ""; position: absolute; top: 7px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--high); }
+
+    /* ---------- Left column ---------- */
+    .left { position: fixed; z-index: 2; left: 24px; top: 24px; bottom: 24px; width: 348px; display: flex; flex-direction: column; gap: 12px; pointer-events: none; }
+    .left > * { pointer-events: auto; }
+    .panel { flex: 0 1 auto; min-height: 180px; display: flex; flex-direction: column; overflow: hidden; }
+    .brand { display: flex; align-self: flex-start; align-items: center; margin: 20px var(--pad) 0; border-radius: 4px; color: var(--ink); }
+    .brand .flame { transform-origin: 16px 22px; transition: transform 300ms var(--ease); }
+    .brand:hover .flame { transform: scale(1.1); }
+    .view { padding: 22px var(--pad) 18px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; animation: fade 220ms var(--ease); }
+    .view-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    h1 { font-size: 25px; line-height: 32px; font-weight: 650; letter-spacing: -0.028em; word-spacing: 0.05em; }
+    .sub { margin-top: 2px; color: var(--ink-3); }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--ink); color: #fff; font-weight: 600; white-space: nowrap; transition: background 140ms, transform 90ms; }
+    .btn:hover { background: #31453d; }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.55; cursor: progress; }
+    .btn.quiet { height: 32px; padding: 0 12px; border-radius: 8px; background: var(--soft); color: var(--ink); font-weight: 550; }
+    .btn.quiet:hover, .btn.quiet[aria-expanded="true"] { background: #e3e9e6; }
+
+    .fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+    .fields .wide { grid-column: 1 / -1; }
+    .field { display: grid; gap: 5px; font-size: 13px; font-weight: 550; min-width: 0; }
+    .field small { font-size: inherit; font-weight: 400; color: var(--ink-3); }
+    .field input { width: 100%; min-width: 0; height: 40px; padding: 0 11px; border: 1px solid var(--line-2); border-radius: 10px; background: #fff; font-size: 14px; transition: border-color 140ms; }
+    .field input[type="date"] { padding-right: 6px; font-size: 13px; }
+    .field input:hover { border-color: #9eaaa4; }
+    .field input:focus { outline: 2px solid var(--ink); outline-offset: -1px; }
+    .field input::placeholder { color: #6f7b75; opacity: 1; }
+    .plan { margin-top: 16px; padding: 16px; border-radius: 12px; background: var(--soft); animation: fade 200ms var(--ease); }
+
+    /* Patrol stops */
+    .stops { margin-top: 14px; }
+    .stop { display: flex; align-items: center; gap: 14px; width: calc(100% + 24px); margin: 0 -12px; padding: 10px 12px; border: 0; border-radius: 10px; background: none; text-align: left; transition: background 140ms; }
+    .stop:hover { background: var(--soft); }
+    .stop.on { background: #e9eeeb; }
+    .stop .no { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; font-weight: 650; font-size: 13px; }
+    .stop .what { flex: 1; min-width: 0; font-weight: 550; }
+    .stop .risk { text-align: right; font-size: 16px; font-weight: 650; }
+    .stop small { display: block; font-size: 13px; font-weight: 400; color: var(--ink-3); }
+    .more { display: block; width: 100%; margin-top: 6px; padding: 12px 0 4px; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; text-align: left; text-decoration: none; font-weight: 600; }
+    .more:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .note { padding: 14px 0; color: var(--ink-2); }
+
+    /* ---------- Selected block ---------- */
+    .block { flex: 0 0 auto; max-height: 64%; overflow-y: auto; padding: 18px var(--pad) 8px; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+    .block-body { transition: opacity 160ms; }
+    .block-body.busy { opacity: 0.4; }
+    .block-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .block h2 { font-size: 14px; font-weight: 600; }
+    .level { padding: 3px 11px; border-radius: 99px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .score { margin: 4px 0 10px; display: flex; align-items: baseline; gap: 10px; color: var(--ink-3); }
+    .score strong { color: var(--ink); font-size: 40px; line-height: 48px; font-weight: 650; letter-spacing: -0.035em; }
+    details { border-top: 1px solid var(--line); }
+    summary { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; font-weight: 550; cursor: pointer; list-style: none; border-radius: 4px; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: ""; width: 7px; height: 7px; margin-right: 3px; border: solid var(--ink-3); border-width: 0 1.6px 1.6px 0; transform: translateY(-2px) rotate(45deg); transition: transform 180ms var(--ease); }
+    details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+    .fold { padding-bottom: 12px; }
+
+    .facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 6px 0; }
+    .facts dt { color: var(--ink-3); }
+    .facts dd { text-align: right; font-weight: 550; }
+    .copy { display: inline-flex; align-items: center; gap: 7px; padding: 0; border: 0; background: none; font: 400 13px/1.4 var(--mono); border-radius: 3px; }
+    .copy:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .copy .i-check { display: none; }
+    .copy.done .i-copy { display: none; }
+    .copy.done .i-check { display: block; color: var(--low); }
+
+    .rules li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 11px 0; border-top: 1px solid var(--line); }
+    .rules li:first-child { border-top: 0; }
+    .rules b { font-weight: 600; white-space: nowrap; }
+    .fold .rules li { padding: 5px 0; border: 0; }
+
+    /* ---------- Outlook ---------- */
+    .weeks { margin-top: 12px; }
+    .week { padding: 12px 0; border-top: 1px solid var(--line); }
+    .week:first-child { border-top: 0; }
+    .week > div:first-child { display: flex; justify-content: space-between; align-items: baseline; }
+    .week strong { font-size: 16px; font-weight: 650; }
+    .track { position: relative; height: 8px; margin: 9px 0 7px; border-radius: 4px; background: var(--soft); }
+    .track i { position: absolute; inset-block: 0; border-radius: 4px; background: #b4c3bb; transform-origin: left; animation: grow 480ms var(--ease) both; }
+    .track b { position: absolute; top: -2px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px #fff; }
+    .week small { font-size: 13px; color: var(--ink-3); }
+
+    /* ---------- Upload ---------- */
+    .drop { position: relative; display: grid; place-items: center; gap: 8px; margin: 18px 0 12px; padding: 26px 16px; border: 1.5px dashed var(--line-2); border-radius: 12px; text-align: center; font-weight: 550; transition: border-color 140ms, background 140ms; }
+    .drop:hover { border-color: #8d9a94; background: var(--soft); }
+    .drop:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .drop span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .full { width: 100%; }
+    .msg { color: var(--ink-2); }
+    .msg:not(:empty) { margin: 2px 0 14px; }
+
+    @keyframes fade { from { opacity: 0; transform: translateY(4px); } }
+    @keyframes pop { from { opacity: 0; transform: scale(0.4); } }
+    @keyframes grow { from { transform: scaleX(0); } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+    /* ---------- Phone and small tablet: map on top, content below, tabs at the thumb ---------- */
+    @media (max-width: 820px) {
+      :root { --pad: 20px; }
+      body { background: var(--paper); padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+      #map { position: relative; inset: auto; height: 54vh; min-height: 320px; }
+      .left { position: static; width: auto; gap: 0; }
+      .card.panel, .card.block { box-shadow: none; border-radius: 0; overflow: visible; max-height: none; }
+      .block { order: -1; border-bottom: 8px solid var(--soft); }
+      .brand { position: absolute; z-index: 2; top: 12px; left: 12px; margin: 0; padding: 7px 12px 7px 9px; background: #fff; border-radius: 10px; box-shadow: var(--shadow); }
+      .view { overflow: visible; padding-top: 20px; }
+      .tabs { top: auto; right: 0; bottom: 0; left: 0; border-radius: 0; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -1px 0 var(--line); }
+      .tabs button { flex: 1; height: 44px; padding: 0 4px; font-size: 13px; }
+      .legend { position: absolute; top: calc(max(54vh, 320px) - 62px); bottom: auto; left: 12px; right: auto; height: 32px; padding: 0 12px; gap: 12px; font-size: 12px; }
+      .legend b { display: none; }
+      .leaflet-right .leaflet-control-zoom { margin: 0 12px 10px 0; }
+      .field input, .field input[type="date"] { font-size: 16px; height: 44px; }
+      .btn { height: 44px; }
+      .btn.quiet { height: 36px; }
+      .map-empty { padding: 24px; }
     }
-    .brand h1 { margin: 0; font-size: 16px; font-weight: 700; }
-    .brand p { margin: 0; font-size: 12px; color: var(--muted); }
-    .tabs { display: flex; gap: 4px; background: var(--bg); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
-    .tab { background: transparent; color: var(--muted); border: none; padding: 7px 16px; border-radius: 7px; font-weight: 600; font-size: 13px; cursor: pointer; }
-    .tab.active { background: var(--accent); color: #fff; }
-    .header-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); font-size: 12px; color: var(--muted); }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
-    .dot.err { background: #ef4444; }
-    .btn-link { color: var(--text); text-decoration: none; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); }
-
-    main { max-width: 1500px; margin: 0 auto; padding: 16px 22px 32px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(380px, 1fr); gap: 16px; align-items: start; }
-    @media (max-width: 1080px) { main { grid-template-columns: 1fr; } }
-    .col { display: flex; flex-direction: column; gap: 16px; }
-    .map-col { position: sticky; top: 76px; }
-    @media (max-width: 1080px) { .map-col { position: static; } }
-
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
-    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-    .card-title { margin: 0; font-size: 14px; font-weight: 700; }
-    .card-sub { font-size: 12px; color: var(--muted); }
-    .explain { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
-    .explain b { color: var(--text); }
-
-    #map { width: 100%; height: 600px; border-radius: 10px; border: 1px solid var(--border); background: #0d131a; z-index: 1; }
-    .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(85%); }
-    .map-tools { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 10px; font-size: 12px; color: var(--muted); }
-    .map-tools label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-    .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 10px; font-size: 12px; }
-    .lg { display: inline-flex; align-items: center; gap: 6px; }
-    .sw { width: 16px; height: 12px; border-radius: 2px; display: inline-block; flex: none; }
-    .weather-label { color: #93c5fd; font-size: 11px; font-weight: 700; text-shadow: 0 0 3px #000, 0 0 3px #000; white-space: nowrap; }
-    .drone-label {
-      width: 22px; height: 22px; border-radius: 50%; background: var(--drone); color: #062a33; border: 2px solid #fff;
-      display: grid; place-items: center; font-weight: 800; font-size: 11px; box-shadow: 0 1px 4px rgba(0,0,0,.6);
-    }
-
-    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 10px; }
-    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
-    input, select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 13px; font-family: inherit; outline: none; }
-    input:focus { border-color: var(--accent); }
-    button { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
-    button.secondary { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    details summary { cursor: pointer; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
-
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 7px 8px; border-bottom: 1px solid var(--border); }
-    td { padding: 7px 8px; border-bottom: 1px solid rgba(36, 48, 64, 0.55); vertical-align: middle; }
-    tbody.click tr { cursor: pointer; }
-    tbody.click tr:hover, tr.sel { background: var(--surface-2); }
-
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
-    .badge.low { background: rgba(74, 222, 128, 0.15); color: #4ade80; }
-    .badge.medium { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
-    .badge.high { background: rgba(220, 38, 38, 0.22); color: #f87171; }
-    .badge.none { background: rgba(203, 213, 225, 0.15); color: #cbd5e1; }
-    .drone-num { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--drone); color: #062a33; font-weight: 800; font-size: 11px; }
-    .zone-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
-
-    .risk-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
-    .risk-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
-    .risk-score { font-size: 26px; font-weight: 800; }
-    .bar-track { height: 7px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin-bottom: 10px; }
-    .bar-fill { height: 100%; background: linear-gradient(90deg, #4ade80, #f59e0b, #dc2626); }
-    .kv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 12px; }
-    .kv { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; }
-    .kv span { display: block; color: var(--muted); font-size: 11px; }
-    .kv strong { font-size: 13px; }
-    .sub-h { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 12px 0 6px; font-weight: 700; }
-    .rule-line { font-size: 12px; background: rgba(255,107,53,.1); border: 1px solid rgba(255,107,53,.28); border-radius: 6px; padding: 5px 8px; margin-top: 5px; }
-
-    .f-bar-wrap { position: relative; height: 10px; background: var(--bg); border-radius: 999px; border: 1px solid var(--border); overflow: hidden; min-width: 90px; }
-    .f-range { position: absolute; top: 0; bottom: 0; background: rgba(255, 107, 53, 0.3); }
-    .f-point { position: absolute; top: 1px; bottom: 1px; width: 4px; border-radius: 2px; background: var(--accent); }
-    .lift { font-weight: 700; color: #ff9c75; white-space: nowrap; }
-
-    .status-msg { font-size: 12px; color: var(--muted); margin-top: 6px; min-height: 18px; }
-    .status-msg.err { color: #f87171; }
-    .hidden { display: none !important; }
+  </style>
+  <style>
+    @font-face { font-family: "Instrument Sans"; font-weight: 400 700; font-display: swap; src: url(data:font/woff2;base64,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) format("woff2"); }
+    @font-face { font-family: "Commit Mono"; font-weight: 400; font-display: swap; src: url(data:font/woff2;base64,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) format("woff2"); }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <div class="brand-mark">FW</div>
-      <div>
-        <h1>FireWatch-PK</h1>
-        <p>Wildfire risk for 5 km forest blocks · northern Pakistan</p>
-      </div>
-    </div>
-    <nav class="tabs">
-      <button class="tab active" data-page="patrol">Patrol &amp; Risk</button>
-      <button class="tab" data-page="insights">Insights</button>
-    </nav>
-    <div class="header-meta">
-      <div class="pill"><span class="dot" id="health-dot"></span><span id="health-text">Connecting…</span></div>
-      <a class="btn-link" href="/docs" target="_blank" rel="noopener">API Docs</a>
-    </div>
-  </header>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-copy" viewBox="0 0 14 14"><path d="M4.5 4.5V2.5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M2.5 4.5h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 14 14"><path d="m2.5 7.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  </svg>
 
-  <main>
-    <!-- Left: the shared map -->
-    <div class="col map-col">
-      <section class="card">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title" id="map-title">Fire risk per 5 km block (next 3 days)</h2>
-            <div class="card-sub" id="map-sub">Coloured blocks = drone blocks, by risk level. Click any block to inspect it.</div>
+  <div id="map" aria-label="Patrol map"></div>
+
+  <nav class="card tabs" aria-label="Sections">
+    <button type="button" data-tab="patrol" aria-current="page">Patrol</button>
+    <button type="button" data-tab="outlook">Outlook</button>
+    <button type="button" data-tab="rules">Rules</button>
+    <button type="button" data-tab="upload">Upload</button>
+    <button type="button" data-tab="model">Model</button>
+  </nav>
+
+  <main class="left">
+    <div class="card panel">
+      <a class="brand" href="/" aria-label="FireWatch-PK home">
+        <!-- Mark: an eye keeping watch on a flame -->
+        <svg width="149" height="28" viewBox="0 0 170 32" fill="currentColor" aria-hidden="true">
+          <path d="M2 16C6 9.5 10.5 6.5 16 6.5S26 9.5 30 16c-4 6.5-8.5 9.5-14 9.5S6 22.5 2 16z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" />
+          <path class="flame" d="M16.6 9.5c.3 2.6 4.2 4.2 4.2 7.9a4.8 4.8 0 0 1-9.6 0c0-1.7.8-2.9 1.9-3.9.3 1.1.8 1.7 1.5 1.8-.3-2.3.3-4.3 2-5.8z" fill="#d63324" />
+          <path transform="translate(41 8.2) scale(1.3)" d="M0.94 12V0H3.2V12ZM2.04 7.21V5.45H7.81V7.21ZM2.04 1.77V0H8.14V1.77ZM9.48 12V3.5H11.68V12ZM9.4 2.22V-0.18H11.76V2.22ZM13.39 12V3.5H15.53V5.53H15.59V12ZM15.59 7.39 15.36 5.56Q15.65 4.44 16.27 3.89Q16.9 3.33 17.8 3.33Q18.09 3.33 18.24 3.39V5.49Q18.17 5.47 18.03 5.46Q17.9 5.45 17.71 5.45Q16.66 5.45 16.13 5.9Q15.59 6.36 15.59 7.39ZM22.79 12.17Q21.54 12.17 20.61 11.61Q19.68 11.05 19.16 10.05Q18.65 9.05 18.65 7.74Q18.65 6.41 19.17 5.42Q19.68 4.43 20.61 3.88Q21.55 3.33 22.79 3.33Q23.97 3.33 24.82 3.85Q25.68 4.36 26.14 5.31Q26.61 6.25 26.61 7.56Q26.61 7.79 26.6 7.99Q26.58 8.19 26.55 8.37H19.99V6.88H24.94L24.49 7.31Q24.49 6.1 24.03 5.53Q23.58 4.96 22.76 4.96Q21.86 4.96 21.35 5.66Q20.85 6.36 20.85 7.76Q20.85 9.16 21.35 9.85Q21.85 10.54 22.81 10.54Q23.4 10.54 23.8 10.28Q24.2 10.01 24.38 9.46H26.42Q26.07 10.7 25.16 11.43Q24.24 12.17 22.79 12.17ZM30.09 12 27.32 0H29.56L31.82 11.09H31.27L33.45 0H35.97L38.13 11.09H37.59L39.86 0H42L39.23 12H36.6L34.41 1.06H34.93L32.71 12ZM48.05 12Q47.95 11.67 47.91 11.28Q47.87 10.89 47.87 10.38H47.8V6.16Q47.8 5.56 47.5 5.26Q47.19 4.96 46.58 4.96Q45.97 4.96 45.63 5.23Q45.28 5.5 45.21 6H43.16Q43.26 4.83 44.18 4.08Q45.1 3.33 46.68 3.33Q48.29 3.33 49.13 4.1Q49.97 4.86 49.97 6.29V10.38Q49.97 10.77 50.02 11.17Q50.07 11.57 50.19 12ZM45.4 12.17Q44.29 12.17 43.61 11.55Q42.93 10.92 42.93 9.87Q42.93 8.79 43.65 8.11Q44.37 7.44 45.77 7.11L48.22 6.49V7.93L46.39 8.35Q45.73 8.52 45.42 8.82Q45.1 9.13 45.1 9.61Q45.1 10.06 45.39 10.29Q45.68 10.53 46.17 10.53Q46.86 10.53 47.33 10.15Q47.8 9.77 47.8 9.24L48.01 10.44Q47.69 11.3 47.02 11.73Q46.35 12.17 45.4 12.17ZM55.19 12.17Q53.71 12.17 53 11.47Q52.3 10.76 52.3 9.33V1.68L54.5 0.81V9.37Q54.5 9.9 54.79 10.16Q55.08 10.42 55.7 10.42Q55.93 10.42 56.13 10.38Q56.33 10.33 56.51 10.27V11.96Q56.31 12.06 55.96 12.12Q55.61 12.17 55.19 12.17ZM50.85 5.21V3.5H56.49V5.21ZM61.06 12.17Q59.89 12.17 58.99 11.62Q58.09 11.06 57.58 10.07Q57.07 9.07 57.07 7.74Q57.07 6.41 57.58 5.42Q58.1 4.43 59.01 3.88Q59.92 3.33 61.08 3.33Q62.08 3.33 62.88 3.73Q63.67 4.12 64.17 4.85Q64.67 5.58 64.77 6.61H62.7Q62.58 5.83 62.16 5.46Q61.74 5.08 61.12 5.08Q60.59 5.08 60.18 5.37Q59.78 5.67 59.56 6.26Q59.34 6.85 59.34 7.74Q59.34 8.63 59.56 9.22Q59.78 9.82 60.18 10.12Q60.59 10.42 61.12 10.42Q61.73 10.42 62.16 10.04Q62.59 9.66 62.71 8.89H64.78Q64.67 9.91 64.16 10.64Q63.65 11.37 62.85 11.77Q62.05 12.17 61.06 12.17ZM65.88 12V0H68.08V12ZM71.19 12V6.43Q71.19 5.77 70.87 5.44Q70.54 5.11 69.92 5.11Q69.37 5.11 68.95 5.37Q68.54 5.62 68.31 6.06Q68.08 6.5 68.08 7.08L67.84 5.29Q68.23 4.38 68.98 3.86Q69.73 3.33 70.8 3.33Q72.03 3.33 72.71 4.05Q73.39 4.76 73.39 5.97V12Z" />
+          <path transform="translate(141.5 8.2) scale(1.3)" opacity="0.62" d="M0.94 12V0H5.57Q6.82 0 7.71 0.46Q8.61 0.91 9.1 1.74Q9.58 2.56 9.58 3.69Q9.58 4.81 9.09 5.64Q8.61 6.47 7.71 6.94Q6.81 7.4 5.57 7.4H2.7V5.63H5.47Q6.37 5.63 6.84 5.12Q7.32 4.61 7.32 3.69Q7.32 2.77 6.85 2.27Q6.37 1.77 5.47 1.77H3.2V12ZM11.1 12V0H13.36V12ZM12.83 5.77 17.45 0H20.26L15.42 5.77ZM17.7 12 12.78 5.77H15.42L20.6 12Z" />
+        </svg>
+      </a>
+
+      <section class="view" data-view="patrol">
+        <div class="view-head">
+          <h1 id="patrol-title">Patrol</h1>
+          <button type="button" class="btn quiet" id="plan-toggle" aria-expanded="false" aria-controls="patrol-form">Edit plan</button>
+        </div>
+        <p class="sub" id="zone-summary">Loading the latest plan</p>
+        <form id="patrol-form" class="plan" hidden>
+          <div class="fields">
+            <label class="field">Drones<input type="number" id="n-drones" min="1" max="100" value="10" /></label>
+            <label class="field">Day<input type="date" id="patrol-date" /></label>
+            <label class="field"><span>Base lat <small>optional</small></span><input type="number" id="base-lat" step="0.01" placeholder="33.70" /></label>
+            <label class="field"><span>Base lon <small>optional</small></span><input type="number" id="base-lon" step="0.01" placeholder="73.00" /></label>
+            <label class="field wide"><span>Range from base, km <small>optional</small></span><input type="number" id="range-km" min="1" max="500" placeholder="150" /></label>
+            <button type="submit" class="btn wide" id="patrol-btn">Plan patrol</button>
           </div>
-          <label class="field">Day
-            <input type="date" id="day" />
+        </form>
+        <div id="patrol-list" class="stops"></div>
+      </section>
+
+      <section class="view" data-view="outlook" hidden>
+        <h1>Next four weeks</h1>
+        <p class="sub">Forest fires expected across the region</p>
+        <div id="forecast-list" class="weeks"></div>
+      </section>
+
+      <section class="view" data-view="rules" hidden>
+        <h1>What comes before fire</h1>
+        <p class="sub">How strongly each mix of conditions goes with fire. Good for ranking, not an exact chance.</p>
+        <ul id="rules-list" class="rules" style="margin-top:10px"></ul>
+      </section>
+
+      <section class="view" data-view="upload" hidden>
+        <h1>Map your own fires</h1>
+        <p class="sub">Add a NASA FIRMS CSV. Forest fires are grouped into zones and shown on the map.</p>
+        <form id="csv-form">
+          <label class="drop">
+            <svg width="22" height="22" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 9V2M4 4.8 7 1.8l3 3M1.8 9.5v2.7h10.4V9.5" fill="none" stroke="currentColor" stroke-width="1" /></svg>
+            <span id="csv-name">Choose or drop a CSV</span>
+            <input type="file" id="csv-file" accept=".csv" aria-label="FIRMS CSV file" />
           </label>
-        </div>
-        <div id="map"></div>
-        <div class="map-tools">
-          <label><input type="checkbox" id="show-weather" checked /> Weather grid (blue)</label>
-          <label><input type="checkbox" id="show-gray" checked /> Shade non-forest (gray)</label>
-          <label id="show-drones-wrap"><input type="checkbox" id="show-drones" checked /> Drone blocks</label>
-          <span id="map-status"></span>
-        </div>
-        <div class="legend" id="legend"></div>
+          <button type="submit" class="btn full">Show on map</button>
+        </form>
+        <div id="csv-status" class="msg" role="status" style="margin-top:12px"></div>
+      </section>
+
+      <section class="view" data-view="model" hidden>
+        <h1 id="run-title">Model</h1>
+        <p class="sub" id="run-sub">Loading model details</p>
+        <dl class="facts" id="run-facts" style="margin:12px 0"></dl>
+        <a class="more" href="/docs" target="_blank" rel="noopener">Open API docs</a>
       </section>
     </div>
 
-    <!-- Right: page 1, Patrol & Risk -->
-    <div class="col" id="page-patrol">
-      <section class="card">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title">What do the colours mean?</h2>
-            <div class="card-sub">Risk = chance of a fire in the block in the next 3 days. On the map only drone blocks are filled; counts are for all blocks.</div>
+    <section class="card block" id="block-card" aria-label="Selected block">
+      <div id="risk-status" class="msg" role="status"></div>
+      <div id="risk-result" class="block-body"></div>
+      <details id="lookup">
+        <summary>Look up a block</summary>
+        <form id="risk-form" class="fold">
+          <p class="muted" style="margin-bottom:12px">Click anywhere on the map, or enter a block ID or a lat and lon.</p>
+          <div class="fields">
+            <label class="field wide">Block ID<input type="text" id="risk-cell" placeholder="686_1461" autocomplete="off" spellcheck="false" /></label>
+            <label class="field">Lat<input type="number" id="risk-lat" step="0.001" placeholder="34.30" /></label>
+            <label class="field">Lon<input type="number" id="risk-lon" step="0.001" placeholder="73.05" /></label>
+            <button type="submit" class="btn wide">Check risk</button>
           </div>
-        </div>
-        <table>
-          <thead><tr><th></th><th>Level</th><th>Risk</th><th>Meaning</th><th>Blocks</th></tr></thead>
-          <tbody id="level-tbody"></tbody>
-        </table>
-      </section>
-
-      <section class="card">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title">Drone patrol plan</h2>
-            <div class="card-sub">One drone per block, best blocks first</div>
-          </div>
-        </div>
-        <p class="explain">Blocks are ranked by <b>risk × expected fire size</b>. <b>Drone 1</b> goes to the most
-          important block, Drone 2 to the next, and so on; each one is marked on the map with its number.
-          Blocks in the same <b>zone</b> lie within 8 km of each other, so one ground team can cover them.
-          Click a row to zoom to that block.</p>
-        <form id="patrol-form" class="controls">
-          <label class="field">Drones
-            <input type="number" id="n-drones" min="1" max="50" value="10" style="width:76px" />
-          </label>
-          <button type="submit" id="patrol-btn">Plan patrol</button>
         </form>
-        <details>
-          <summary>Optional: only blocks within a range of a base</summary>
-          <div class="controls">
-            <label class="field">Base lat <input type="number" id="base-lat" step="0.01" placeholder="33.70" style="width:90px" /></label>
-            <label class="field">Base lon <input type="number" id="base-lon" step="0.01" placeholder="73.00" style="width:90px" /></label>
-            <label class="field">Range km <input type="number" id="range-km" min="1" max="500" placeholder="50" style="width:80px" /></label>
-          </div>
-        </details>
-        <div style="overflow-x:auto">
-          <table>
-            <thead><tr><th>Drone</th><th>Block ID</th><th>Risk</th><th>Exp. size</th><th>Zone</th></tr></thead>
-            <tbody id="patrol-tbody" class="click"><tr><td colspan="5" style="color:var(--muted)">Loading…</td></tr></tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="card">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title">Block inspector</h2>
-            <div class="card-sub">Click a block on the map, or type its ID</div>
-          </div>
-        </div>
-        <form id="risk-form" class="controls" style="margin-bottom:4px">
-          <label class="field">Block ID <input type="text" id="risk-cell" placeholder="686_1461" style="width:120px" /></label>
-          <button type="submit" class="secondary">Inspect</button>
-        </form>
-        <div id="risk-status" class="status-msg"></div>
-        <div id="risk-result" class="risk-box hidden"></div>
-      </section>
-
-      <section class="card">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title">Weekly regional outlook</h2>
-            <div class="card-sub">SARIMAX time-series forecast</div>
-          </div>
-        </div>
-        <p class="explain">This is for the <b>whole study area</b> (all forest blocks together), <b>not one block</b>:
-          the number of satellite fire detections expected each week. The range shows where the real number
-          should fall 8 times out of 10.</p>
-        <table>
-          <thead><tr><th>Week ending</th><th>Expected fires</th><th>Likely range (80%)</th><th></th></tr></thead>
-          <tbody id="forecast-tbody"></tbody>
-        </table>
-      </section>
-    </div>
-
-    <!-- Right: page 2, Insights -->
-    <div class="col hidden" id="page-insights">
-      <section class="card">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title">Block types (K-Means)</h2>
-            <div class="card-sub">The map now colours each forest block by its type</div>
-          </div>
-        </div>
-        <p class="explain">Blocks are grouped by <b>the months they burned in</b> (2012–2021). The type is a feature the risk model uses.</p>
-        <table>
-          <thead><tr><th></th><th>Type</th><th>When it burns</th><th>Blocks</th></tr></thead>
-          <tbody id="types-tbody"></tbody>
-        </table>
-      </section>
-
-
-      <section class="card">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title">Conditions linked to fire</h2>
-            <div class="card-sub">Association rules (FP-Growth)</div>
-          </div>
-        </div>
-        <p class="explain">When all the conditions in a row are true, a fire is <b>"× more likely"</b> than normal (lift).
-          The block inspector shows which of these rules match a block.</p>
-        <table>
-          <thead><tr><th>If all of these are true…</th><th>Fire is</th></tr></thead>
-          <tbody id="rules-tbody"></tbody>
-        </table>
-      </section>
-
-      <section class="card">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title">Model in use</h2>
-            <div class="card-sub">Scores on the untouched test years (2024–2026)</div>
-          </div>
-        </div>
-        <div class="kv-grid" id="model-card"></div>
-      </section>
-
-      <section class="card">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title">Zone a FIRMS fire file</h2>
-            <div class="card-sub">Upload a NASA FIRMS CSV; forest fires are drawn on the map, coloured by DBSCAN zone</div>
-          </div>
-        </div>
-        <form id="csv-form" class="controls" style="margin-bottom:0">
-          <input type="file" id="csv-file" accept=".csv" style="flex:1;min-width:160px" />
-          <button type="submit" class="secondary">Upload &amp; zone</button>
-        </form>
-        <div id="csv-status" class="status-msg"></div>
-      </section>
-    </div>
+      </details>
+    </section>
   </main>
+
+  <div class="card legend" aria-label="Fire risk colours"><b>Fire risk</b><span><i class="low"></i>Low</span><span><i class="medium"></i>Medium</span><span><i class="high"></i>High</span><span><i style="background:#7d8783;opacity:.6;border-radius:2px"></i>Not forest</span></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
-    const ZONE_COLORS = ['#f472b6', '#a78bfa', '#facc15', '#34d399', '#fb923c', '#60a5fa', '#f87171', '#2dd4bf'];
-    const LEVEL = {
-      high: { color: '#dc2626', fill: 0.65, label: 'High (alert)' },
-      medium: { color: '#f59e0b', fill: 0.5, label: 'Medium' },
-      low: { color: '#22c55e', fill: 0.3, label: 'Low' },
+    const BLOCK_DEG = 0.05;
+    const SHORT_LIST = 4;
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const MODEL_NAMES = { lightgbm: 'LightGBM', xgboost: 'XGBoost', random_forest: 'Random forest', logistic_regression: 'Logistic regression', logreg: 'Logistic regression' };
+    const CONDITIONS = {
+      hot: 'Hot day', low_humidity: 'Low humidity', windy: 'Strong gusts', high_vpd: 'Very dry air',
+      fire_in_block_7d: 'Fire here in last 7 days', fire_nearby_7d: 'Fire nearby in last 7 days', no_rain_7d: 'No rain in 7 days',
+      season_spring: 'April to June', season_winter: 'November to February', burned_same_season_before: 'Burned in past seasons'
     };
-    const TYPES = {
-      0: { color: '#be185d', name: 'Quiet', when: 'Never burned in 2012–2021' },
-      1: { color: '#a855f7', name: 'Mixed', when: 'Both seasons, mostly winter (peak Feb)' },
-      2: { color: '#f97316', name: 'Summer burner', when: 'Mostly May–June (peak June)' },
-      3: { color: '#38bdf8', name: 'Winter burner', when: 'Mostly Nov–Feb (peak Dec)' },
-      4: { color: '#22c55e', name: 'Winter burner, few fires', when: 'Mostly Nov–Feb (peak Nov), rare' },
-    };
-
-    let map = null, blockLayer = null, weatherLayer = null, droneLayer = null, csvLayer = null, selLayer = null;
-    let page = 'patrol', grid = null, rects = {}, drones = {}, cutoffs = {}, threshold = 0.129;
+    let map = null;
+    let patrolLayer = null;
+    let csvLayer = null;
+    let selectedMarker = null;
+    let selectedCell = null;
+    let threshold = 0.13;
+    let showAll = false;
+    let detailsOpen = false;
+    const blockMarkers = new Map();
 
     const $ = (id) => document.getElementById(id);
-    const pct = (x) => `${(x * 100).toFixed(1)}%`;
-    const levelOf = (p) => (p >= threshold ? 'high' : p >= threshold / 2 ? 'medium' : 'low');
+    const isPhone = () => window.matchMedia('(max-width: 820px)').matches;
 
-    // Fetch JSON from the API and turn error details into a readable message.
+    // ---------- Display formatting (no effect on what is sent to the API) ----------
+
+    // Escape text before it goes into innerHTML.
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    }
+
+    // "2026-10-28" -> "Oct 28, 2026" (parsed as text, so the time zone cannot shift the day).
+    function fmtDate(iso, withYear = true) {
+      const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(iso || '');
+      return m ? `${MONTHS[m[2] - 1]} ${Number(m[3])}${withYear ? `, ${m[1]}` : ''}` : String(iso || '');
+    }
+
+    // Date range with the year written once when both ends share it.
+    function fmtRange(d0, d1) {
+      return `${fmtDate(d0, d0.slice(0, 4) !== d1.slice(0, 4))} – ${fmtDate(d1)}`;
+    }
+
+    // "v20261214_130849" -> "Dec 14, 2026 · 13:08", or null when the version is not a timestamp.
+    function runTitle(version) {
+      const m = /(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)/.exec(version || '');
+      return m ? `${fmtDate(`${m[1]}-${m[2]}-${m[3]}`)} · ${m[4]}:${m[5]}` : null;
+    }
+
+    // Known model names get their proper spelling, others lose the underscores.
+    function modelName(raw) {
+      const s = String(raw || 'Model');
+      return MODEL_NAMES[s.toLowerCase()] || s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+    }
+
+    // Centre of a "row_col" block on the 0.05 degree grid.
+    function cellCentre(cell) {
+      const m = /^(\d+)_(\d+)$/.exec(cell || '');
+      return m ? [(Number(m[1]) + 0.5) * BLOCK_DEG, (Number(m[2]) + 0.5) * BLOCK_DEG] : null;
+    }
+
+    // "35.025° N, 72.825° E"
+    function fmtPlace(lat, lon) {
+      return `${lat.toFixed(3)}° N, ${lon.toFixed(3)}° E`;
+    }
+
+    // Plain words for a list of rule conditions.
+    function conditionsText(list) {
+      return (list || []).map((c) => {
+        const t = /^block_type_(\d+)$/.exec(c);
+        return t ? `Block type ${t[1]}` : CONDITIONS[c] || c.replace(/_/g, ' ');
+      }).join(' + ');
+    }
+
+    // Risk level for display, same cut-offs as the API: high at the alert threshold, medium at half of it.
+    function levelOf(p) {
+      return p >= threshold ? 'high' : p >= threshold / 2 ? 'medium' : 'low';
+    }
+
+    // Button that copies a raw id.
+    function copyButton(text, label) {
+      return `<button type="button" class="copy" data-copy="${esc(text)}" aria-label="Copy ${esc(label)} ${esc(text)}">${esc(text)}
+        <svg class="i-copy" width="13" height="13" aria-hidden="true"><use href="#i-copy" /></svg><svg class="i-check" width="13" height="13" aria-hidden="true"><use href="#i-check" /></svg></button>`;
+    }
+
+    // Label and value rows.
+    function factsHtml(rows) {
+      return rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('');
+    }
+
+    // Rule rows, shared by the Rules tab and the block details.
+    function rulesHtml(rules) {
+      return rules.map((r) => `<li><span>${esc(conditionsText(r.if))}</span><b>${r.lift.toFixed(2)}×</b></li>`).join('');
+    }
+
+    // Switch the panel to one section. The block card belongs to Patrol.
+    function showTab(name) {
+      document.querySelectorAll('[data-view]').forEach((v) => { v.hidden = v.dataset.view !== name; });
+      document.querySelectorAll('[data-tab]').forEach((b) => {
+        if (b.dataset.tab === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+      });
+      $('block-card').hidden = name !== 'patrol';
+    }
+
+    // Open or close the plan settings.
+    function togglePlan(open) {
+      $('patrol-form').hidden = !open;
+      $('plan-toggle').setAttribute('aria-expanded', String(open));
+      $('plan-toggle').textContent = open ? 'Close' : 'Edit plan';
+    }
+
+    // Highlight the inspected block in the list and on the map.
+    function markSelected(cell) {
+      selectedCell = cell;
+      document.querySelectorAll('.stop').forEach((el) => el.classList.toggle('on', el.dataset.cell === cell));
+      blockMarkers.forEach((m, id) => { const el = m.getElement(); if (el) el.classList.toggle('on', id === cell); });
+      if (!map) return;
+      if (selectedMarker) selectedMarker.remove();
+      const c = cellCentre(cell);
+      selectedMarker = c && !blockMarkers.has(cell)
+        ? L.rectangle([[c[0] - 0.025, c[1] - 0.025], [c[0] + 0.025, c[1] + 0.025]], { color: '#1d2b26', weight: 2.5, fillColor: '#1d2b26', fillOpacity: 0.18, interactive: false }).addTo(map)
+        : null;
+    }
+
+    // ---------- Map ----------
+
+    // Space around the map that the floating cards cover.
+    function mapPadding() {
+      return isPhone()
+        ? { paddingTopLeft: [30, 72], paddingBottomRight: [52, 40] }
+        : { paddingTopLeft: [430, 100], paddingBottomRight: [110, 100] };
+    }
+
+    // Block grid: one line per 0.05 degree boundary in the study area, stronger as you zoom in.
+    function drawGrid() {
+      const lines = [];
+      for (let i = 0; i <= 38; i++) lines.push([[33.4 + i * BLOCK_DEG, 71.8], [33.4 + i * BLOCK_DEG, 73.8]]);
+      for (let i = 0; i <= 40; i++) lines.push([[33.4, 71.8 + i * BLOCK_DEG], [35.3, 71.8 + i * BLOCK_DEG]]);
+      const grid = L.polyline(lines, { color: '#1d2b26', weight: 1, interactive: false, smoothFactor: 0 }).addTo(map);
+      const fade = () => grid.setStyle({ opacity: map.getZoom() < 8.5 ? 0.14 : map.getZoom() < 10 ? 0.22 : 0.36 });
+      map.on('zoomend', fade);
+      fade();
+    }
+
+    // Grey out the blocks inside the study area that are not forest (removed by the data pipeline, not modelled).
+    async function drawNonForest() {
+      try {
+        const data = await apiJson('/map/blocks');
+        const layer = L.layerGroup().addTo(map);
+        data.blocks.filter((b) => !b.kept).forEach((b) => {
+          L.rectangle([[b.s, b.w], [b.s + data.cell_deg, b.w + data.cell_deg]],
+            { stroke: false, fillColor: '#7d8783', fillOpacity: 0.38, interactive: false }).addTo(layer);
+        });
+      } catch (err) {
+        // The map still works without the grey layer.
+      }
+    }
+
+    // Build the base map and the click-to-inspect handler.
+    function initMap() {
+      if (typeof L === 'undefined') {
+        $('map').innerHTML = '<div class="map-empty">The map needs an internet connection. The patrol list and block lookup still work.</div>';
+        return;
+      }
+      map = L.map('map', { zoomControl: false, zoomSnap: 0.25 }).setView([34.35, 72.95], 8);
+      map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+      L.control.zoom({ position: 'bottomright' }).addTo(map);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 18
+      }).addTo(map);
+      // Fade everything the model does not cover.
+      L.polygon([[[10, 40], [10, 110], [60, 110], [60, 40]], [[33.4, 71.8], [33.4, 73.8], [35.3, 73.8], [35.3, 71.8]]],
+        { stroke: false, fillColor: '#f4f6f5', fillOpacity: 0.5, interactive: false }).addTo(map);
+      drawGrid();
+      drawNonForest();
+      patrolLayer = L.layerGroup().addTo(map);
+      csvLayer = L.layerGroup().addTo(map);
+
+      map.on('click', (e) => {
+        const lat = Number(e.latlng.lat.toFixed(4));
+        const lon = Number(e.latlng.lng.toFixed(4));
+        $('risk-cell').value = '';
+        $('risk-lat').value = lat;
+        $('risk-lon').value = lon;
+        showTab('patrol');
+        inspectRisk({ lat, lon });
+      });
+    }
+
+    // Fetch JSON and turn API errors into readable messages.
     async function apiJson(url, opts = {}) {
       const res = await fetch(url, opts);
       const data = await res.json().catch(() => ({}));
@@ -330,343 +521,297 @@
       return data;
     }
 
-    // Create the map and its layers (blocks, weather grid, drone marks, selection, uploaded fires).
-    function initMap() {
-      if (typeof L === 'undefined') {
-        $('map').innerHTML = '<div style="padding:20px;color:#8b9bb0">Map library could not load (offline?). Tables still work.</div>';
+    // ---------- Model tab ----------
+
+    // Fill the run title, model facts and the date limits of the planner.
+    async function loadMeta() {
+      try {
+        const [health, info] = await Promise.all([apiJson('/health'), apiJson('/model-info')]);
+        const clf = info.classifier;
+        const clfName = modelName(typeof clf === 'object' && clf ? clf.name : clf);
+        if (clf && typeof clf === 'object' && typeof clf.threshold === 'number') threshold = clf.threshold;
+        const [d0, d1] = info.dates_available || [];
+        const t = info.test_metrics || {};
+        const score = (k, v, n) => (typeof v === 'number' ? [[k, v.toFixed(n)]] : []);
+        $('run-title').textContent = runTitle(health.model_version) || `${clfName} model`;
+        $('run-sub').textContent = 'Model run in production';
+        $('run-facts').innerHTML = factsHtml([
+          ['Model', esc(clfName)],
+          ['Forest blocks', Number(info.n_blocks).toLocaleString('en-US')],
+          ...(d0 && d1 ? [['Scoring window', esc(fmtRange(d0, d1))]] : []),
+          ['Alert threshold', `${(threshold * 100).toFixed(1)}%`],
+          ...score('Test PR-AUC', t.pr_auc, 3), ...score('Test ROC-AUC', t.roc_auc, 3),
+          ...score('Test recall at P20', t.recall_at_p20, 3), ...score('Test Brier score', t.brier, 4),
+          ['Run ID', copyButton(health.model_version, 'run ID')]
+        ]);
+        if (d0 && d1) {
+          const dateInput = $('patrol-date');
+          dateInput.min = d0;
+          dateInput.max = d1;
+          dateInput.value = d1;
+        }
+      } catch (err) {
+        document.querySelector('[data-tab="model"]').classList.add('alert');
+        $('run-title').textContent = 'Model unavailable';
+        $('run-sub').textContent = `The API did not answer: ${err.message}`;
+        $('run-sub').classList.add('err');
+      }
+    }
+
+    // ---------- Patrol ----------
+
+    // Draw the recommended blocks in the list and on the map.
+    function renderPatrol(data) {
+      const list = $('patrol-list');
+      const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+      $('patrol-title').textContent = `${fmtDate(data.date, false)} patrol`;
+      $('zone-summary').textContent = `${plural(data.blocks.length, 'stop')} in ${plural(data.n_zones, 'zone')}, biggest threat first`;
+      blockMarkers.clear();
+      if (!data.blocks.length) {
+        $('zone-summary').textContent = 'No stops';
+        list.innerHTML = '<p class="note">No blocks are within range of this base. Widen the range or move the base.</p>';
+        if (patrolLayer) patrolLayer.clearLayers();
         return;
       }
-      map = L.map('map', { preferCanvas: true }).setView([34.35, 72.8], 8);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 14 }).addTo(map);
-      blockLayer = L.layerGroup().addTo(map);
-      weatherLayer = L.layerGroup().addTo(map);
-      droneLayer = L.layerGroup().addTo(map);
-      selLayer = L.layerGroup().addTo(map);
-      csvLayer = L.layerGroup().addTo(map);
-    }
 
-    // Style of one block for the current page: risk colours on Patrol, block-type colours on Insights.
-    function blockStyle(b) {
-      if (!b.kept) {
-        const on = $('show-gray').checked;
-        return { stroke: on, color: '#94a3b8', weight: 0.3, opacity: 0.5, fill: on, fillColor: '#cbd5e1', fillOpacity: 0.38 };
-      }
-      if (page === 'insights') {
-        return { color: '#ef4444', weight: 0.6, opacity: 0.6, fillColor: TYPES[b.block_type].color, fillOpacity: 0.5 };
-      }
-      // Only the blocks in the drone plan are filled with their risk colour; the rest show just the red grid.
-      if (!drones[b.id]) return { color: '#ef4444', weight: 0.5, opacity: 0.45, fill: false };
-      const lv = LEVEL[b.level];
-      return { color: '#ef4444', weight: 0.5, opacity: 0.45, fill: true, fillColor: lv.color, fillOpacity: Math.max(lv.fill, 0.55) };
-    }
+      list.innerHTML = data.blocks.map((b, i) => `<button type="button" class="stop" data-cell="${esc(b.cell_id)}" data-lat="${b.lat}" data-lon="${b.lon}" ${i >= SHORT_LIST ? 'data-extra' : ''}
+          aria-label="Stop ${b.visit_order}, zone ${b.zone}, ${levelOf(b.risk_score)} risk, ${(b.risk_score * 100).toFixed(1)}%, ${b.expected_frp_mw.toFixed(2)} megawatts expected">
+          <span class="no ${levelOf(b.risk_score)}">${b.visit_order}</span>
+          <span class="what">Zone ${b.zone}<small>${b.lat.toFixed(2)}° N, ${b.lon.toFixed(2)}° E</small></span>
+          <span class="risk">${(b.risk_score * 100).toFixed(1)}%<small>${b.expected_frp_mw.toFixed(2)} MW</small></span>
+        </button>`).join('')
+        + (data.blocks.length > SHORT_LIST ? '<button type="button" class="more" id="more"></button>' : '');
 
-    // Draw every 5 km block and the 25 weather cells for the chosen day.
-    function drawGrid() {
-      if (!map || !grid) return;
-      blockLayer.clearLayers(); weatherLayer.clearLayers(); rects = {};
-      const s = grid.cell_deg;
-      grid.blocks.forEach((b) => {
-        const r = L.rectangle([[b.s, b.w], [b.s + s, b.w + s]], blockStyle(b)).addTo(blockLayer);
-        r.bindTooltip(b.kept
-          ? `Block ${b.id} · risk ${pct(b.risk)} (${b.level}) · weather ${b.weather_id}`
-          : `Block ${b.id} · not forest, removed by the data pipeline`, { sticky: true });
-        r.on('click', () => selectBlock(b.id, true));
-        rects[b.id] = { rect: r, b };
+      // Short list first, the rest on request.
+      const fold = () => {
+        list.querySelectorAll('[data-extra]').forEach((el) => { el.hidden = !showAll; });
+        if ($('more')) $('more').textContent = showAll ? 'Show fewer stops' : `Show all ${data.blocks.length} stops`;
+      };
+      fold();
+      if ($('more')) $('more').addEventListener('click', () => { showAll = !showAll; fold(); });
+
+      list.querySelectorAll('.stop').forEach((el) => {
+        el.addEventListener('click', () => {
+          const cell_id = el.dataset.cell;
+          const lat = Number(el.dataset.lat);
+          const lon = Number(el.dataset.lon);
+          $('risk-cell').value = cell_id;
+          $('risk-lat').value = '';
+          $('risk-lon').value = '';
+          if (map) map.panInside([lat, lon], mapPadding());
+          inspectRisk({ cell_id });
+          if (isPhone()) window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
       });
-      grid.weather_cells.forEach((w) => {
-        L.rectangle([[w.s, w.w], [w.n, w.e]], { color: '#3b82f6', weight: 2.5, opacity: 0.9, fill: false, interactive: false }).addTo(weatherLayer);
-        L.marker([w.n - 0.02, w.w + 0.02], { interactive: false,
-          icon: L.divIcon({ className: '', html: `<div class="weather-label">${w.id}</div>`, iconSize: [30, 14], iconAnchor: [0, 0] }) }).addTo(weatherLayer);
-      });
-      toggleWeather();
-      map.fitBounds([[grid.box.south, grid.box.west], [grid.box.north, grid.box.east]], { padding: [10, 10] });
-    }
 
-    function restyle() { Object.values(rects).forEach(({ rect, b }) => rect.setStyle(blockStyle(b))); }
-    function toggleWeather() { if (map) $('show-weather').checked ? map.addLayer(weatherLayer) : map.removeLayer(weatherLayer); }
-    function toggleDrones() { if (map) ($('show-drones').checked && page === 'patrol') ? map.addLayer(droneLayer) : map.removeLayer(droneLayer); }
-
-    // Legend under the map, matching the current page.
-    function renderLegend() {
-      const sw = (style, text) => `<span class="lg"><span class="sw" style="${style}"></span>${text}</span>`;
-      const common = sw('border:2px solid #3b82f6', 'Weather cell (W1–W25): blocks inside share one weather point')
-        + sw('border:1px solid #ef4444', '5 km forest block (kept)')
-        + sw('background:rgba(203,213,225,.45)', 'Not forest: removed, not modelled');
-      const fills = page === 'patrol'
-        ? sw('background:#dc2626', `High ≥ ${pct(threshold)}`) + sw('background:#f59e0b', `Medium ${pct(threshold / 2)}–${pct(threshold)}`)
-          + sw('background:rgba(34,197,94,.55)', `Low < ${pct(threshold / 2)}`)
-          + '<span class="lg"><span class="drone-num" style="width:18px;height:18px">1</span>Drone number; circle colour = its zone (same colour = within 8 km)</span>'
-        : Object.entries(TYPES).map(([t, v]) => sw(`background:${v.color}`, `Type ${t}: ${v.name}`)).join('');
-      $('legend').innerHTML = common + fills;
-    }
-
-    // Count blocks per risk level and fill the colour table.
-    function renderLevels() {
-      const n = { high: 0, medium: 0, low: 0, none: 0 };
-      grid.blocks.forEach((b) => { n[b.kept ? b.level : 'none'] += 1; });
-      const row = (sw, badge, range, meaning, count) =>
-        `<tr><td><span class="sw" style="${sw}"></span></td><td>${badge}</td><td>${range}</td><td style="color:var(--muted)">${meaning}</td><td><strong>${count}</strong></td></tr>`;
-      $('level-tbody').innerHTML =
-        row('background:#dc2626', '<span class="badge high">High</span>', `≥ ${pct(threshold)}`, 'Alert. The model\'s tuned cut-off', n.high)
-        + row('background:#f59e0b', '<span class="badge medium">Medium</span>', `${pct(threshold / 2)} – ${pct(threshold)}`, 'Watch: at least half the alert level', n.medium)
-        + row('background:rgba(34,197,94,.55)', '<span class="badge low">Low</span>', `< ${pct(threshold / 2)}`, 'Normal day', n.low)
-        + row('background:rgba(203,213,225,.45)', '<span class="badge none">Not kept</span>', '—', 'Under 50% forest; not modelled', n.none);
-      const types = {};
-      grid.blocks.filter((b) => b.kept).forEach((b) => { types[b.block_type] = (types[b.block_type] || 0) + 1; });
-      $('types-tbody').innerHTML = Object.entries(TYPES).map(([t, v]) =>
-        `<tr><td><span class="sw" style="background:${v.color}"></span></td><td><strong>${t}</strong> · ${v.name}</td><td style="color:var(--muted)">${v.when}</td><td>${types[t] || 0}</td></tr>`).join('');
-    }
-
-    // Load the grid for the chosen day, then redraw everything that depends on it.
-    async function loadDay() {
-      $('map-status').textContent = 'Loading blocks…';
-      try {
-        grid = await apiJson(`/map/blocks?date=${$('day').value}`);
-        threshold = grid.threshold;
-        drawGrid(); renderLevels(); renderLegend();
-        $('map-status').textContent = '';
-        await runPatrol();
-        const keep = $('risk-cell').value.trim();
-        if (keep && rects[keep]) selectBlock(keep, false);
-      } catch (err) {
-        $('map-status').textContent = err.message;
+      if (patrolLayer && map) {
+        patrolLayer.clearLayers();
+        const route = [...data.blocks].sort((a, b) => a.visit_order - b.visit_order).map((b) => [b.lat, b.lon]);
+        if (route.length > 1) {
+          L.polyline(route, { color: '#ffffff', weight: 6, opacity: 0.75, interactive: false }).addTo(patrolLayer);
+          L.polyline(route, { color: '#1d2b26', weight: 2.5, opacity: 0.8, interactive: false }).addTo(patrolLayer);
+        }
+        // Pins follow the spacing between neighbouring blocks, so close stops stay readable.
+        const pad = mapPadding(), [px, py] = [0, 1].map((i) => pad.paddingTopLeft[i] + pad.paddingBottomRight[i]);
+        const zoom = Math.min(10, map.getBoundsZoom(L.latLngBounds(route), false, L.point(px, py)));
+        const gap = map.project([34.4, 72.85], zoom).x - map.project([34.4, 72.8], zoom).x;
+        const size = Math.round(Math.min(28, Math.max(17, gap + 4)));
+        data.blocks.forEach((b) => {
+          const c = cellCentre(b.cell_id);
+          const fill = { high: '#d63324', medium: '#f5b82e', low: '#2f8450' }[levelOf(b.risk_score)];
+          if (c) L.rectangle([[c[0] - 0.025, c[1] - 0.025], [c[0] + 0.025, c[1] + 0.025]], { color: fill, weight: 1.5, fillColor: fill, fillOpacity: 0.35, interactive: false }).addTo(patrolLayer);
+          const m = L.marker([b.lat, b.lon], {
+            icon: L.divIcon({ className: '', iconSize: [size, size], html: `<div class="pin ${size < 22 ? 'small' : ''} ${levelOf(b.risk_score)}" style="--i:${Math.min(b.visit_order, 20)};font-size:${Math.max(10, Math.round(size * 0.47))}px">${b.visit_order}</div>` }),
+            zIndexOffset: Math.round(b.risk_score * 1000),
+            alt: `Stop ${b.visit_order}`
+          }).addTo(patrolLayer);
+          m.on('click', () => {
+            $('risk-cell').value = b.cell_id;
+            showTab('patrol');
+            inspectRisk({ cell_id: b.cell_id });
+          });
+          blockMarkers.set(b.cell_id, m);
+        });
+        map.fitBounds(route, { ...mapPadding(), maxZoom: 10 });
       }
+      if (selectedCell) markSelected(selectedCell);
     }
 
-    // Ask the API for the patrol plan and mark each drone's block.
+    // Ask the API for a patrol plan with the current form values.
     async function runPatrol(e) {
       if (e) e.preventDefault();
-      $('patrol-btn').disabled = true;
+      const btn = $('patrol-btn');
+      btn.disabled = true;
       try {
-        const body = { n_drones: Number($('n-drones').value) || 10, date: $('day').value };
-        const blat = $('base-lat').value, blon = $('base-lon').value, rkm = $('range-km').value;
-        if (blat && blon) { body.base_lat = Number(blat); body.base_lon = Number(blon); if (rkm) body.range_km = Number(rkm); }
-        const data = await apiJson('/recommend/patrol', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-        renderPatrol(data, body);
-      } catch (err) {
-        $('patrol-tbody').innerHTML = `<tr><td colspan="5" style="color:#f87171"></td></tr>`;
-        $('patrol-tbody').querySelector('td').textContent = err.message;
-      } finally {
-        $('patrol-btn').disabled = false;
-      }
-    }
-
-    function zoneColor(z) { return z < 0 ? '#94a3b8' : ZONE_COLORS[z % ZONE_COLORS.length]; }
-
-    function renderPatrol(data, body) {
-      drones = {};
-      if (droneLayer) droneLayer.clearLayers();
-      if (!data.blocks.length) {
-        $('patrol-tbody').innerHTML = '<tr><td colspan="5" style="color:var(--muted)">No forest blocks in that range.</td></tr>';
-        return;
-      }
-      // Number zones 1, 2, 3… in the order they first appear, so they are easy to read.
-      const zoneNo = {}; let next = 1;
-      data.blocks.forEach((b) => { if (!(b.zone in zoneNo)) zoneNo[b.zone] = next++; });
-      $('patrol-tbody').innerHTML = data.blocks.map((b) => {
-        drones[b.cell_id] = b.rank;
-        return `<tr data-cell="${b.cell_id}">
-          <td><span class="drone-num" style="background:${zoneColor(b.zone)}">${b.rank}</span></td>
-          <td><code>${b.cell_id}</code></td>
-          <td><span class="badge ${levelOf(b.risk_score)}">${pct(b.risk_score)}</span></td>
-          <td>${b.expected_frp_mw.toFixed(2)} MW</td>
-          <td><span class="zone-dot" style="background:${zoneColor(b.zone)}"></span>Zone ${zoneNo[b.zone]}</td>
-        </tr>`;
-      }).join('');
-      $('patrol-tbody').querySelectorAll('tr').forEach((tr) => tr.addEventListener('click', () => selectBlock(tr.dataset.cell, true, true)));
-
-      if (map && grid) {
-        const s = grid.cell_deg;
-        data.blocks.forEach((b) => {
-          const g = rects[b.cell_id];
-          if (!g) return;
-          const { s: south, w: west } = g.b;
-          L.rectangle([[south, west], [south + s, west + s]], { color: '#22d3ee', weight: 3, fill: false, interactive: false }).addTo(droneLayer);
-          L.marker([south + s / 2, west + s / 2], { interactive: false,
-            icon: L.divIcon({ className: '', html: `<div class="drone-label" style="background:${zoneColor(b.zone)}">${b.rank}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(droneLayer);
+        const body = { n_drones: Number($('n-drones').value) || 10 };
+        const dateVal = $('patrol-date').value;
+        if (dateVal) body.date = dateVal;
+        const blat = $('base-lat').value;
+        const blon = $('base-lon').value;
+        const rkm = $('range-km').value;
+        if (blat && blon) { body.base_lat = Number(blat); body.base_lon = Number(blon); }
+        if (rkm) body.range_km = Number(rkm);
+        const data = await apiJson('/recommend/patrol', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
         });
-        if (body.base_lat != null) {
-          L.circleMarker([body.base_lat, body.base_lon], { radius: 7, color: '#fff', fillColor: '#0ea5e9', fillOpacity: 1 })
-            .bindTooltip('Drone base').addTo(droneLayer);
+        renderPatrol(data);
+        if (e && data.blocks.length) togglePlan(false);
+        if (data.blocks.length && !$('risk-result').innerHTML) {
+          inspectRisk({ cell_id: data.blocks[0].cell_id });
         }
-        toggleDrones();
-        restyle();
-      }
-      if (!$('risk-cell').value) selectBlock(data.blocks[0].cell_id, false);
-    }
-
-    // Plain-English text for one rule condition.
-    function condText(c) {
-      const k = cutoffs;
-      const t = {
-        hot: `Hot day (max > ${k.tmax}°C)`, low_humidity: `Dry air (humidity < ${k.rh}%)`,
-        windy: `Windy (gusts > ${k.gust} km/h)`, high_vpd: `Plants drying fast (VPD > ${k.vpd} kPa)`,
-        fire_in_block_7d: 'Fire in this block in the last 7 days', fire_nearby_7d: 'Fire next door in the last 7 days',
-        no_rain_7d: 'No rain for 7 days', season_spring: 'Spring / early summer (Apr–Jun)', season_winter: 'Winter (Nov–Feb)',
-        burned_same_season_before: 'Burned in this season in past years',
-      }[c];
-      if (t) return t;
-      const m = /^block_type_(\d+)$/.exec(c);
-      return m ? `Block type ${m[1]} (${(TYPES[m[1]] || {}).name || ''})` : c;
-    }
-
-    // Highlight a block, optionally zoom to it, and show its details in the inspector.
-    function selectBlock(cellId, fromUser, zoom = false) {
-      $('risk-cell').value = cellId;
-      document.querySelectorAll('#patrol-tbody tr').forEach((tr) => tr.classList.toggle('sel', tr.dataset.cell === cellId));
-      const g = rects[cellId];
-      if (map && g) {
-        selLayer.clearLayers();
-        const s = grid.cell_deg;
-        L.rectangle([[g.b.s, g.b.w], [g.b.s + s, g.b.w + s]], { color: '#ffffff', weight: 3, fill: false, interactive: false }).addTo(selLayer);
-        if (zoom) map.setView([g.b.s + s / 2, g.b.w + s / 2], 11);
-      }
-      if (fromUser && page !== 'patrol') showPage('patrol');
-      inspect(cellId);
-    }
-
-    async function inspect(cellId) {
-      const status = $('risk-status'), box = $('risk-result');
-      const g = rects[cellId];
-      status.className = 'status-msg';
-      if (g && !g.b.kept) {
-        box.classList.add('hidden');
-        status.textContent = `Block ${cellId} is under 50% forest, so the data pipeline removed it. It has no risk score.`;
-        return;
-      }
-      status.textContent = 'Scoring block…';
-      try {
-        const d = await apiJson('/predict/risk', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ cell_id: cellId, date: $('day').value }) });
-        status.textContent = '';
-        const b = g ? g.b : {};
-        const w = b.weather || {};
-        const kv = (k, v) => `<div class="kv"><span>${k}</span><strong>${v}</strong></div>`;
-        const drone = drones[cellId] ? `<span class="drone-num" title="Drone">${drones[cellId]}</span> ` : '';
-        box.classList.remove('hidden');
-        box.innerHTML = `
-          <div class="risk-top">
-            <div>
-              <div style="font-size:12px;color:var(--muted)">${drone}Block <code>${d.cell_id}</code> · ${d.date}${drones[cellId] ? ` · Drone ${drones[cellId]} goes here` : ''}</div>
-              <div class="risk-score">${pct(d.risk_score)}</div>
-            </div>
-            <div style="text-align:right">
-              <span class="badge ${d.risk_level}">${d.risk_level}</span>
-              ${d.alert ? '<div style="font-size:11px;color:#f87171;font-weight:700;margin-top:4px">ALERT</div>' : ''}
-            </div>
-          </div>
-          <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (d.risk_score / Math.max(threshold * 2, 0.01)) * 100)}%"></div></div>
-          <div class="kv-grid">
-            ${kv('Fire size if it burns', `${d.frp_if_fire_mw.toFixed(1)} MW`)}
-            ${kv('Expected size (risk × size)', `${d.expected_frp_mw.toFixed(2)} MW`)}
-            ${kv('Forest cover', b.forest_pct != null ? `${b.forest_pct}%` : '—')}
-            ${kv('Block type', b.block_type != null ? `${b.block_type} · ${TYPES[b.block_type].name}` : '—')}
-            ${kv('Weather cell', b.weather_id || '—')}
-            ${kv('Fires: block / next door (7 d)', w.fires_7d != null ? `${w.fires_7d} / ${w.nbr_fires_7d}` : '—')}
-          </div>
-          <div class="sub-h">Weather that day (${b.weather_id || ''})</div>
-          <div class="kv-grid">
-            ${kv('Max temp', w.temperature_2m_max != null ? `${w.temperature_2m_max}°C` : '—')}
-            ${kv('Min humidity', w.relative_humidity_2m_min != null ? `${w.relative_humidity_2m_min}%` : '—')}
-            ${kv('Wind gusts', w.wind_gusts_10m_max != null ? `${w.wind_gusts_10m_max} km/h` : '—')}
-            ${kv('Rain, last 7 days', w.rain_7d != null ? `${w.rain_7d} mm` : '—')}
-            ${kv('Days since rain', w.days_since_rain != null ? w.days_since_rain : '—')}
-          </div>
-          <div class="sub-h">Fire rules that match</div>
-          ${d.matching_rules && d.matching_rules.length
-            ? d.matching_rules.map((r) => `<div class="rule-line">${r.if.map(condText).join(' + ')} → fire <b>${r.lift.toFixed(1)}× more likely</b></div>`).join('')
-            : '<div style="font-size:12px;color:var(--muted)">No strong fire rule matches this block today.</div>'}`;
       } catch (err) {
-        box.classList.add('hidden');
-        status.className = 'status-msg err';
-        status.textContent = err.message;
+        $('zone-summary').textContent = 'The plan could not be loaded';
+        $('patrol-list').innerHTML = `<p class="note err">${esc(err.message)}</p>`;
+      } finally {
+        btn.disabled = false;
       }
     }
 
-    // Switch between the two pages; the map recolours to match.
-    function showPage(p) {
-      page = p;
-      document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.page === p));
-      $('page-patrol').classList.toggle('hidden', p !== 'patrol');
-      $('page-insights').classList.toggle('hidden', p !== 'insights');
-      $('show-drones-wrap').classList.toggle('hidden', p !== 'patrol');
-      $('map-title').textContent = p === 'patrol' ? 'Fire risk per 5 km block (next 3 days)' : 'Block types (K-Means clustering)';
-      $('map-sub').textContent = p === 'patrol' ? 'Coloured blocks = drone blocks, by risk level. Click any block to inspect it.' : 'Each forest block coloured by the season it burns in.';
-      restyle(); renderLegend(); toggleDrones();
+    // ---------- Selected block ----------
+
+    // Score one block and show the result.
+    async function inspectRisk(payload) {
+      const status = $('risk-status');
+      const box = $('risk-result');
+      const dateVal = $('patrol-date').value;
+      if (dateVal && !payload.date) payload.date = dateVal;
+      status.className = 'msg';
+      status.textContent = box.innerHTML ? '' : 'Checking block';
+      box.classList.add('busy');
+      try {
+        const d = await apiJson('/predict/risk', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        status.textContent = '';
+        renderRisk(d);
+        markSelected(d.cell_id);
+        box.classList.remove('busy');
+        box.hidden = false;
+      } catch (err) {
+        box.hidden = true;
+        status.textContent = plainError(err.message);
+      }
     }
 
-    async function loadMeta() {
-      const [health, info] = await Promise.all([apiJson('/health'), apiJson('/model-info')]);
-      if (info.classifier && typeof info.classifier.threshold === 'number') threshold = info.classifier.threshold;
-      $('health-dot').classList.remove('err');
-      $('health-text').textContent = `Model ${health.model_version} · ${info.n_blocks} forest blocks`;
-      const [d0, d1] = info.dates_available || [];
-      $('day').min = d0; $('day').max = d1; $('day').value = d1;
-      const t = info.test_metrics || {};
-      const kv = (k, v) => `<div class="kv"><span>${k}</span><strong>${v}</strong></div>`;
-      $('model-card').innerHTML = kv('Version', info.version) + kv('Classifier', `${info.classifier.name} (${info.classifier.feature_set})`)
-        + kv('Alert threshold', pct(threshold)) + kv('PR-AUC', (t.pr_auc || 0).toFixed(3)) + kv('ROC-AUC', (t.roc_auc || 0).toFixed(3))
-        + kv('Recall at 20% precision', pct(t.recall_at_p20 || 0)) + kv('Fire rate (chance level)', pct(t.positive_rate || 0))
-        + kv('Days the API can score', `${d0} → ${d1}`) + kv('Regressor', info.regressor || '—');
+    // Friendlier words for the two errors a map click can cause.
+    function plainError(msg) {
+      if (/not a forest block/.test(msg)) return 'No score here. This spot is not one of the forest blocks the model covers.';
+      if (/^(lat|lon): Input should be/.test(msg)) return 'This spot is outside the area the model covers.';
+      return msg;
     }
 
-    async function loadInsights() {
-      const [fData, rData] = await Promise.all([apiJson('/forecast/weekly?weeks=4'), apiJson('/rules?min_lift=2&limit=10')]);
-      cutoffs = rData.cutoffs;
-      const maxHigh = Math.max(1, ...fData.forecast.map((f) => f.high_80));
-      $('forecast-tbody').innerHTML = fData.forecast.map((f) => `<tr>
-          <td>${f.week_ending}</td><td><strong>${f.fires.toFixed(0)}</strong></td><td>${f.low_80.toFixed(0)} – ${f.high_80.toFixed(0)}</td>
-          <td><div class="f-bar-wrap"><div class="f-range" style="left:${(f.low_80 / maxHigh) * 100}%;width:${Math.max(2, ((f.high_80 - f.low_80) / maxHigh) * 100)}%"></div>
-          <div class="f-point" style="left:${(f.fires / maxHigh) * 100}%"></div></div></td></tr>`).join('');
-      $('rules-tbody').innerHTML = rData.rules.map((r) =>
-        `<tr><td>${r.if.map(condText).join(' <b style="color:var(--muted)">+</b> ')}</td><td class="lift">${r.lift.toFixed(1)}× more likely</td></tr>`).join('');
+    // Block card: the chance of fire first, everything else behind "Details".
+    function renderRisk(d) {
+      const c = cellCentre(d.cell_id);
+      const rules = d.matching_rules && d.matching_rules.length
+        ? `<p class="muted" style="margin:8px 0 2px">Warning signs here</p><ul class="rules">${rulesHtml(d.matching_rules)}</ul>` : '';
+      $('risk-result').innerHTML = `
+        <div class="block-top"><h2>${c ? fmtPlace(c[0], c[1]) : 'Custom features'}</h2><span class="level ${esc(d.risk_level)}">${esc(d.risk_level.charAt(0).toUpperCase() + d.risk_level.slice(1))}</span></div>
+        <p class="score"><strong>${(d.risk_score * 100).toFixed(1)}%</strong>chance of fire in 3 days</p>
+        <details id="block-details" ${detailsOpen ? 'open' : ''}><summary>Details</summary><div class="fold">
+          <dl class="facts">${factsHtml([
+            ['Alert', d.alert ? 'On' : 'Off'],
+            ['Expected fire size', `${d.expected_frp_mw.toFixed(3)} MW`],
+            ['Size if it burns', `${d.frp_if_fire_mw.toFixed(2)} MW`],
+            ['Date', esc(fmtDate(d.date))],
+            ...(d.cell_id ? [['Block ID', copyButton(d.cell_id, 'block ID')]] : [])
+          ])}</dl>${rules}</div></details>`;
+      $('block-details').addEventListener('toggle', (e) => { detailsOpen = e.target.open; });
     }
 
+    // ---------- Outlook and rules ----------
+
+    // Load the 4-week forecast and the strongest association rules.
+    async function loadForecastAndRules() {
+      try {
+        const [fData, rData] = await Promise.all([
+          apiJson('/forecast/weekly?weeks=4'),
+          apiJson('/rules?min_lift=2&limit=5')
+        ]);
+        const maxHigh = Math.max(1, ...fData.forecast.map((f) => f.high_80));
+        const at = (v) => (v / maxHigh) * 100;
+        $('forecast-list').innerHTML = fData.forecast.map((f) => `<div class="week">
+            <div><span>Week to ${esc(fmtDate(f.week_ending, false))}</span><strong>${f.fires.toFixed(1)}</strong></div>
+            <div class="track"><i style="left:${at(f.low_80)}%;width:${Math.max(2, at(f.high_80 - f.low_80))}%"></i><b style="left:${at(f.fires)}%"></b></div>
+            <small>80% range: ${f.low_80.toFixed(1)} to ${f.high_80.toFixed(1)}</small>
+          </div>`).join('');
+        $('rules-list').innerHTML = rulesHtml(rData.rules);
+      } catch (err) {
+        $('forecast-list').innerHTML = `<p class="note err">${esc(err.message)}</p>`;
+        $('rules-list').innerHTML = `<li class="err">${esc(err.message)}</li>`;
+      }
+    }
+
+    // ---------- Events ----------
+
+    document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
+      showTab(b.dataset.tab);
+      if (isPhone()) window.scrollTo({ top: b.dataset.tab === 'patrol' ? 0 : document.querySelector('.panel').offsetTop });
+    }));
+    $('plan-toggle').addEventListener('click', () => togglePlan($('patrol-form').hidden));
     $('patrol-form').addEventListener('submit', runPatrol);
     $('risk-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const cell = $('risk-cell').value.trim();
-      if (!cell) { $('risk-status').className = 'status-msg err'; $('risk-status').textContent = 'Type a Block ID, e.g. 686_1461.'; return; }
-      selectBlock(cell, false, true);
+      const lat = $('risk-lat').value;
+      const lon = $('risk-lon').value;
+      if (cell) return inspectRisk({ cell_id: cell });
+      if (lat && lon) return inspectRisk({ lat: Number(lat), lon: Number(lon) });
+      const status = $('risk-status');
+      status.className = 'msg err';
+      status.textContent = 'Enter a block ID, or both lat and lon.';
     });
-    $('day').addEventListener('change', loadDay);
-    $('show-weather').addEventListener('change', toggleWeather);
-    $('show-gray').addEventListener('change', restyle);
-    $('show-drones').addEventListener('change', toggleDrones);
-    document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showPage(t.dataset.page)));
+
+    document.addEventListener('click', async (e) => {
+      const btn = e.target.closest('.copy');
+      if (!btn) return;
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy);
+        btn.classList.add('done');
+        setTimeout(() => btn.classList.remove('done'), 1400);
+      } catch (err) { /* clipboard blocked: the id stays readable */ }
+    });
+
+    $('csv-file').addEventListener('change', (e) => {
+      $('csv-name').textContent = e.target.files[0] ? e.target.files[0].name : 'Choose or drop a CSV';
+    });
 
     $('csv-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const file = $('csv-file').files[0], status = $('csv-status');
-      if (!file) { status.className = 'status-msg err'; status.textContent = 'Choose a FIRMS CSV first.'; return; }
-      status.className = 'status-msg'; status.textContent = 'Cleaning and zoning fires…';
+      const file = $('csv-file').files[0];
+      const status = $('csv-status');
+      if (!file) { status.className = 'msg err'; status.textContent = 'Choose a FIRMS CSV first.'; return; }
+      status.className = 'msg';
+      status.textContent = 'Grouping fires';
       try {
-        const fd = new FormData(); fd.append('file', file);
+        const fd = new FormData();
+        fd.append('file', file);
         const data = await apiJson('/zones/from-csv', { method: 'POST', body: fd });
-        status.textContent = `Kept ${data.counts.in_forest_blocks} forest fires in ${data.n_zones} zones (dots on the map).`;
-        if (map) {
+        status.textContent = `Kept ${data.counts.in_forest_blocks} forest fires across ${data.n_zones} zones. They are the dark dots on the map.`;
+        if (csvLayer && map) {
           csvLayer.clearLayers();
           L.geoJSON(data.geojson, {
-            pointToLayer: (f, ll) => L.circleMarker(ll, { radius: 5, color: '#000', weight: 1, fillColor: zoneColor(f.properties.zone), fillOpacity: 0.95 }),
-            onEachFeature: (f, layer) => layer.bindTooltip(`Zone ${f.properties.zone} · block ${f.properties.cell_id} · ${f.properties.frp} MW · ${f.properties.local_date}`),
+            pointToLayer: (feat, latlng) => L.circleMarker(latlng, { radius: 6, color: '#ffffff', weight: 2, fillColor: feat.properties.zone < 0 ? '#75817b' : '#1d2b26', fillOpacity: 1 }),
+            onEachFeature: (feat, layer) => {
+              const p = feat.properties;
+              layer.bindPopup(`<strong>Detected fire, zone ${esc(p.zone)}</strong>${esc(p.frp)} MW on ${esc(fmtDate(p.local_date))}<br />Block ${esc(p.cell_id)}`);
+            }
           }).addTo(csvLayer);
         }
       } catch (err) {
-        status.className = 'status-msg err'; status.textContent = err.message;
+        status.className = 'msg err';
+        status.textContent = err.message;
       }
     });
 
     (async () => {
       initMap();
-      try {
-        await loadMeta();
-      } catch (err) {
-        $('health-dot').classList.add('err');
-        $('health-text').textContent = `API error: ${err.message}`;
-        return;
-      }
-      loadInsights().catch((err) => { $('forecast-tbody').innerHTML = `<tr><td colspan="4" style="color:#f87171">${err.message}</td></tr>`; });
-      await loadDay();
+      await loadMeta();
+      await Promise.all([runPatrol(), loadForecastAndRules()]);
     })();
   </script>
 </body>
