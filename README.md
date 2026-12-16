@@ -119,8 +119,10 @@ Every run is logged in [`reports/experiments.csv`](reports/experiments.csv). Lat
 
 ## 5. API
 
-The model is loaded once at startup, and the API never trains. A minimal web dashboard is served at **`/`**
-and interactive docs are at **`/docs`**. Every request is logged as JSON, with its time in the
+The model is loaded once at startup, and the API never trains. A web dashboard is served at **`/`** with
+two pages on one map: **Patrol & Risk** (every 5 km block coloured by risk, red block grid, blue weather grid,
+gray non-forest blocks, numbered drone blocks, block inspector) and **Insights** (blocks coloured by K-Means type,
+weekly outlook for the whole area, fire rules, model card, FIRMS CSV zoning). Interactive docs are at **`/docs`**. Every request is logged as JSON, with its time in the
 `X-Process-Time-ms` header.
 
 | Endpoint | Input | Output |
@@ -132,6 +134,7 @@ and interactive docs are at **`/docs`**. Every request is logged as JSON, with i
 | `POST /recommend/patrol` | `n_drones`, optional `date`, `base_lat/lon`, `range_km` | ranked blocks, zones, visit order |
 | `GET /forecast/weekly?weeks=4` | – | weekly fire count with an 80% range |
 | `GET /rules?min_lift=2` | – | association rules |
+| `GET /map/blocks` | optional `date` | every 5 km block in the box (forest blocks with risk, non-forest marked) and the 25 weather cells, for the dashboard map |
 
 The API scores the last 60 days of the data (**2026-08-30 to 2026-10-28**). Leave `date` out to use the latest
 day; a date outside this window returns 404. In `/docs`, replace Swagger's example body with e.g.

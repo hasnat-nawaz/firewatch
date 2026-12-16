@@ -25,8 +25,9 @@ from api.schemas import (
     RiskRequest,
     RiskResponse,
 )
+from data_pipeline import config as C
 from data_pipeline.fires import clean_fires
-from data_pipeline.grid import cell_index, make_cell_id
+from data_pipeline.grid import box_rows_cols, cell_index, make_cell_id, nearest_weather_point
 from model_pipeline.recommend import make_zones
 
 
@@ -196,6 +197,50 @@ def recommend_patrol(req: PatrolRequest):
                           zone=int(r.zone), visit_order=visit[i]) for i, r in enumerate(top.itertuples())]
     day = d["date"].iloc[0].date() if len(d) else (req.date or s.dates[-1])
     return PatrolResponse(date=day, n_zones=int(top["zone"].nunique()) if len(top) else 0, blocks=blocks)
+
+
+# Map layers for the dashboard: every 5 km block in the study box (forest blocks with their risk on the day,
+# non-forest blocks marked as not kept) and the 25 weather cells (each block uses its nearest weather point).
+@app.get("/map/blocks")
+def map_blocks(date: str | None = None):
+    s = store()
+    d = s.day(date).copy()
+    if d.empty:
+        raise HTTPException(404, f"no features for {date}; available {s.dates[0]} to {s.dates[-1]}")
+    X = d[s.all_features].astype(float)
+    d["risk"] = s.risk(X)
+    d["exp_frp"] = d["risk"] * s.frp_if_fire(X)
+    wlat, wlon = nearest_weather_point(d["lat"].to_numpy(), d["lon"].to_numpy())
+    wid = {(la, lo): f"W{i * len(C.WEATHER_LONS) + j + 1}"
+           for i, la in enumerate(reversed(C.WEATHER_LATS)) for j, lo in enumerate(C.WEATHER_LONS)}
+    d["weather_id"] = [wid[(la, lo)] for la, lo in zip(wlat, wlon, strict=True)]
+    forest = d.set_index("cell_id")
+    keep = ["temperature_2m_max", "relative_humidity_2m_min", "wind_gusts_10m_max", "rain_7d", "days_since_rain",
+            "fires_7d", "nbr_fires_7d"]
+    rows, cols = box_rows_cols()
+    blocks = []
+    for r in rows:
+        for c in cols:
+            cid = f"{r}_{c}"
+            b = {"id": cid, "s": round(r * C.CELL, 4), "w": round(c * C.CELL, 4)}
+            if cid in forest.index:
+                f = forest.loc[cid]
+                b.update(kept=True, risk=round(float(f["risk"]), 5), level=s.level(float(f["risk"])),
+                         exp_frp=round(float(f["exp_frp"]), 3), block_type=int(f["block_type"]),
+                         forest_pct=round(100 * float(f["forest_frac"])), weather_id=f["weather_id"],
+                         weather={k: round(float(f[k]), 1) for k in keep})
+            else:
+                b["kept"] = False
+            blocks.append(b)
+    half = C.WEATHER_STEP / 2
+    weather = [{"id": wid[(la, lo)], "lat": la, "lon": lo,
+                "s": max(la - half, C.SOUTH), "n": min(la + half, C.NORTH),
+                "w": max(lo - half, C.WEST), "e": min(lo + half, C.EAST),
+                "n_blocks": int((d["weather_id"] == wid[(la, lo)]).sum())}
+               for la in C.WEATHER_LATS for lo in C.WEATHER_LONS]
+    return {"date": str(d["date"].iloc[0].date()), "cell_deg": C.CELL, "threshold": s.clf["threshold"],
+            "box": {"west": C.WEST, "east": C.EAST, "south": C.SOUTH, "north": C.NORTH},
+            "blocks": blocks, "weather_cells": weather}
 
 
 # Regional outlook: total forest-fire detections expected in the next weeks (with an 80% range).

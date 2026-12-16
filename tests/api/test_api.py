@@ -98,3 +98,13 @@ def test_forecast_and_rules(client):
     assert len(client.get("/forecast/weekly?weeks=2").json()["forecast"]) == 2
     rules = client.get("/rules?min_lift=1").json()
     assert "rules" in rules and all(r["lift"] >= 1 for r in rules["rules"])
+
+
+# Map layers cover the whole box: forest blocks carry a risk, the rest are marked not kept; 25 weather cells.
+def test_map_blocks(client):
+    j = client.get("/map/blocks").json()
+    kept = [b for b in j["blocks"] if b["kept"]]
+    assert len(j["blocks"]) == 38 * 40 and len(kept) == len(app.state.store.forest_cells)
+    assert all(0 <= b["risk"] <= 1 and b["weather_id"].startswith("W") for b in kept)
+    assert len(j["weather_cells"]) == 25 and sum(w["n_blocks"] for w in j["weather_cells"]) == len(kept)
+    assert client.get("/map/blocks?date=1999-01-01").status_code == 404
